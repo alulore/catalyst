@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agentfile.json",
+  "description": "The agentfile project manifest. Read it with: agentfile docs manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Path to this schema in the project. sync writes it, and the schema file itself to .agentfile/agentfile.schema.json.",
+      "type": "string"
+    },
+    "kit": {
+      "description": "Always \"agentfile\". Any other value is a foreign manifest.",
+      "const": "agentfile"
+    },
+    "version": {
+      "description": "The agentfile version that last ran sync. A project keeps what it last synced until you sync again.",
+      "type": "string"
+    },
+    "skills": {
+      "description": "IDs of the kit skills to generate into the project. Missing means the default skills. See: agentfile skills list",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "skillDirs": {
+      "description": "Folders the skills are generated into. Missing means both.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": [".claude/skills", ".agents/skills"] }
+    },
+    "files": {
+      "description": "Checksums of the generated files and skill folders, by path. Written by sync, checked by audit. Do not edit.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "briefing": {
+      "description": "Set to false to leave the project briefing out of AGENTS.md. Any other value keeps it.",
+      "type": "boolean"
+    },
+    "dotnetConfig": {
+      "description": "Set to true to generate the C# analyzer, formatter and build configs under .agentfile/.",
+      "type": "boolean"
+    },
+    "checklist": {
+      "description": "Review items printed by agentfile checklist when a change matches their trigger.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "when", "check"],
+        "properties": {
+          "id": {
+            "description": "Unique kebab-case name.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "when": {
+            "description": "Glob patterns; the item applies when a changed file matches one.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "match": {
+            "description": "Regular expression the added lines of a matching file must also match.",
+            "type": "string",
+            "format": "regex"
+          },
+          "check": {
+            "description": "What to check before declaring the work done.",
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "description": "The commit, PR or issue the item came from. Audit notes an item without one.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "models": {
+      "description": "Formal models re-checked by agentfile models when the files they cover change.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "covers", "check"],
+        "properties": {
+          "id": {
+            "description": "Unique kebab-case name.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "covers": {
+            "description": "Glob patterns of the code the model describes.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "match": {
+            "description": "Regular expression a covered file must contain to count.",
+            "type": "string",
+            "format": "regex"
+          },
+          "files": {
+            "description": "Glob patterns of the model's own files, such as the spec and its config.",
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "check": {
+            "description": "Command that checks the model and exits non-zero on a violation.",
+            "type": "string",
+            "minLength": 1
+          },
+          "mustFail": {
+            "description": "Commands that must fail, with a regular expression their output must match.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["command", "output"],
+              "properties": {
+                "command": { "type": "string", "minLength": 1 },
+                "output": { "type": "string", "minLength": 1, "format": "regex" }
+              }
+            }
+          },
+          "checked": {
+            "description": "File hashes recorded by agentfile models. Do not edit.",
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    },
+    "commitGate": {
+      "description": "Whether commits must end with a Verified: line. A missing key means off.",
+      "enum": ["off", "observe", "enforce"]
+    },
+    "audit": {
+      "description": "Settings for agentfile audit.",
+      "type": "object",
+      "properties": {
+        "ignore": {
+          "description": "Glob patterns the duplication check never reports.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "guard": {
+          "description": "Glob patterns of files whose change the base check flags. Read from the base ref.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "gates": {
+          "description": "observe (default) reports base-check findings as notes; enforce makes them issues. Read from the base ref.",
+          "enum": ["observe", "enforce"]
+        }
+      }
+    }
+  }
+}
