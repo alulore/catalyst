@@ -50,9 +50,6 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Configure private feed
-        run: dotnet nuget update source github-auxil --username USERNAME --password ${{ secrets.AUXIL_PACKAGES_TOKEN }} --store-password-in-clear-text
-
       - name: Restore
         run: dotnet restore
 
@@ -80,9 +77,6 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Build.targets', '.agentfile/*.props', '.agentfile/*.targets', 'global.json', 'nuget.config') }}
           restore-keys: nuget-${{ runner.os }}-
-
-      - name: Configure private feed
-        run: dotnet nuget update source github-auxil --username USERNAME --password ${{ secrets.AUXIL_PACKAGES_TOKEN }} --store-password-in-clear-text
 
       - name: Publish Native AOT
         run: pwsh -NoProfile -File scripts/build-artifact.ps1
@@ -116,9 +110,6 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Build.targets', '.agentfile/*.props', '.agentfile/*.targets', 'global.json', 'nuget.config') }}
           restore-keys: nuget-${{ runner.os }}-
-
-      - name: Configure private feed
-        run: dotnet nuget update source github-auxil --username USERNAME --password ${{ secrets.AUXIL_PACKAGES_TOKEN }} --store-password-in-clear-text
 
       - name: Read version
         id: version
