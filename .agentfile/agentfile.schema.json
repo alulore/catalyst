@@ -37,9 +37,18 @@
       "description": "Set to false to leave the project briefing out of AGENTS.md. Any other value keeps it.",
       "type": "boolean"
     },
+    "baseRules": {
+      "description": "Set to false to leave the base rules out of AGENTS.md; put any rules the project still wants in the overrides block. Any other value keeps them.",
+      "type": "boolean"
+    },
     "dotnetConfig": {
       "description": "Set to true to generate the C# analyzer, formatter and build configs under .agentfile/.",
       "type": "boolean"
+    },
+    "style": {
+      "description": "Opt-in C# style on top of dotnetConfig. \"alulore\" adds .agentfile/agentfile.style.globalconfig and .csharpierrc.json.",
+      "type": "string",
+      "enum": ["alulore"]
     },
     "checklist": {
       "description": "Review items printed by agentfile checklist when a change matches their trigger.",
@@ -126,6 +135,25 @@
             "type": "object",
             "additionalProperties": { "type": "string" }
           }
+        }
+      }
+    },
+    "oracles": {
+      "description": "Opt in to TanStack Oracles (@tanstack/oracles): sync writes an Oracle tests section into AGENTS.md and pointer skills oracles-explore, oracles-design, oracles-review, oracles-evaluate-review and oracles-setup. Set up with: agentfile init . --oracles",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "description": "Folder, relative to the project root with forward slashes, whose package.json has @tanstack/oracles installed. Default \".\".",
+          "type": "string"
+        },
+        "config": {
+          "description": "The oracle vitest config, relative to package. Default \"vitest.oracle.config.ts\".",
+          "type": "string"
+        },
+        "files": {
+          "description": "Glob of the oracle files, relative to package. Default \"oracles/**/*.oracle.ts\".",
+          "type": "string"
         }
       }
     },

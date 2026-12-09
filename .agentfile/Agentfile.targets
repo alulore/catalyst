@@ -12,8 +12,8 @@
     <AgentfileMeziantouVersion>3.0.342</AgentfileMeziantouVersion>
     <AgentfileThreadingVersion>18.12.1</AgentfileThreadingVersion>
     <AgentfileCoverageVersion>18.12.0</AgentfileCoverageVersion>
-    <AgentfileAnalyzersVersion>0.29.0</AgentfileAnalyzersVersion>
-    <AgentfileAnalyzersHash>9a8YUIHo23QC91ZTzRsytkK0m+9ZRrdHtI4c/7bN9pyY0K6ma5RFhC4T9GamR485+dFt//HvJ355QgKv+2NRZQ==</AgentfileAnalyzersHash>
+    <AgentfileAnalyzersVersion>0.31.1</AgentfileAnalyzersVersion>
+    <AgentfileAnalyzersHash>GRal+ZEb/cx0GsmAfW7q/PibxSIEeVOLudU7kowG8vMLLKr5iaIja302UjEDORsib/ZUc5jOR30/9TYmcBRQow==</AgentfileAnalyzersHash>
     <AgentfileAnalyzersPackageVersion>$(AgentfileAnalyzersVersion)</AgentfileAnalyzersPackageVersion>
     <AgentfileAnalyzersPackageVersion Condition="'$(AGENTFILE_NUGET_FEED)' != ''">$(AgentfileAnalyzersVersion)-dev</AgentfileAnalyzersPackageVersion>
     <AgentfileAnalyzersFeed>$(AGENTFILE_NUGET_FEED)</AgentfileAnalyzersFeed>
@@ -32,6 +32,7 @@
     <CompilerVisibleProperty Include="AgentfileTestedProjects" />
     <EditorConfigFiles Include="$(AgentfileDir)agentfile.globalconfig" />
     <EditorConfigFiles Include="$(AgentfileDir)agentfile.$(AgentfileProjectKind).globalconfig" />
+    <EditorConfigFiles Include="$(AgentfileDir)agentfile.style.globalconfig" Condition="Exists('$(AgentfileDir)agentfile.style.globalconfig')" />
     <AdditionalFiles Include="$(AgentfileDir)CodeMetricsConfig.txt" />
   </ItemGroup>
 

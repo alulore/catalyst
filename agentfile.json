@@ -1,7 +1,7 @@
 {
   "$schema": "./.agentfile/agentfile.schema.json",
   "kit": "agentfile",
-  "version": "0.29.0",
+  "version": "0.31.1",
   "skills": [
     "pull-request",
     "fix-ci",
@@ -12,15 +12,15 @@
     "workspace-hygiene"
   ],
   "files": {
-    "AGENTS.md": "67258c902c8a32072b94ff24dccbd8a38d63a17e676811a2c59238d6c34f1fb3",
+    "AGENTS.md": "6a4197c670b4be79390e4140899ab65997d16e780455c5d3a816248f52ce1ac6",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
-    ".agentfile/Agentfile.targets": "d8f3d0a7a3373680e36c1260ce15b2253a30b24108153b586cc4b072fc343825",
+    ".agentfile/Agentfile.targets": "21ee70723e08af8a0ef8617aa313a076a16cf5db8db3ec22598f04c432834752",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
     ".agentfile/agentfile.exe.globalconfig": "eb7ce572a0e62d0904109d2c85b76ebc692b6432332e7e510bf9f19b9367def8",
     ".agentfile/agentfile.globalconfig": "3d250506f365a0af0c9648552932d23ea5301573da2168c96ea240b221ffcecf",
     ".agentfile/agentfile.library.globalconfig": "63905325977712d0683173142af584b03c99c34648b05c93e32da5575e8e4ac1",
     ".agentfile/agentfile.test.globalconfig": "fe2f7e7477fbf656c0e9185c7a1a3e288b7a2e673b3fef90ab28f2a2eea3a7a3",
-    ".agentfile/agentfile.schema.json": "050746414f3d3c17c55f6587d3818a890da574e9205a38ac253dd524f4a5b495",
+    ".agentfile/agentfile.schema.json": "683639aec6e8c866bbc48eb21a708f5a3476807496c324f905a20a6690fd4332",
     ".claude/skills/pull-request": "f4c118cb703095e4d5fad29e79856e3aa5f1c305da24150f808097d770631fb5",
     ".claude/skills/fix-ci": "c6fbf5f36e1664e6066e83b0465905cfea4a3f97985415372334334fc6d38572",
     ".claude/skills/get-pr-comments": "989394d4df16bbcc2dfaa4c486bb7574777f535262943ca6bee1c0edefc4f454",
