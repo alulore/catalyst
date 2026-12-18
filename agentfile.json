@@ -1,7 +1,7 @@
 {
   "$schema": "./.agentfile/agentfile.schema.json",
   "kit": "agentfile",
-  "version": "0.31.1",
+  "version": "0.32.0",
   "skills": [
     "pull-request",
     "fix-ci",
@@ -12,15 +12,16 @@
     "workspace-hygiene"
   ],
   "files": {
-    "AGENTS.md": "6a4197c670b4be79390e4140899ab65997d16e780455c5d3a816248f52ce1ac6",
+    "AGENTS.md": "9f296dc4ebe0ce06df0a005b1b118abf03a492696450270b9d97477a05856786",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
-    ".agentfile/Agentfile.targets": "21ee70723e08af8a0ef8617aa313a076a16cf5db8db3ec22598f04c432834752",
+    ".agentfile/Agentfile.targets": "8cbaa9258f2bd694d0895ee82a00dc9623ea37ca23526665d8fbf9a79cc4c752",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
     ".agentfile/agentfile.exe.globalconfig": "eb7ce572a0e62d0904109d2c85b76ebc692b6432332e7e510bf9f19b9367def8",
     ".agentfile/agentfile.globalconfig": "3d250506f365a0af0c9648552932d23ea5301573da2168c96ea240b221ffcecf",
     ".agentfile/agentfile.library.globalconfig": "63905325977712d0683173142af584b03c99c34648b05c93e32da5575e8e4ac1",
     ".agentfile/agentfile.test.globalconfig": "fe2f7e7477fbf656c0e9185c7a1a3e288b7a2e673b3fef90ab28f2a2eea3a7a3",
-    ".agentfile/agentfile.schema.json": "683639aec6e8c866bbc48eb21a708f5a3476807496c324f905a20a6690fd4332",
+    ".agentfile/agentfile.schema.json": "4d6036ce2704af1c84117dd9aa8fbe221d88956550f887b9b830af3b0e0559cb",
+    ".agentfile/stop-check.mjs": "0c5aff2bb245f591605e0fec15171407a1db482bc900341fdd18ccf1bb8bafb8",
     ".claude/skills/pull-request": "f4c118cb703095e4d5fad29e79856e3aa5f1c305da24150f808097d770631fb5",
     ".claude/skills/fix-ci": "c6fbf5f36e1664e6066e83b0465905cfea4a3f97985415372334334fc6d38572",
     ".claude/skills/get-pr-comments": "989394d4df16bbcc2dfaa4c486bb7574777f535262943ca6bee1c0edefc4f454",
@@ -36,5 +37,6 @@
     ".agents/skills/unslop": "7aa2ff3260840e187a1c442ed1f40c44f9a84f4bd3a5c03da289da5510d8a526",
     ".agents/skills/workspace-hygiene": "2b155ca9192b2fcdeb35140c2dd92090f801c6fb6eb1c13b43c4b4f364dc3f8e"
   },
+  "check": "dotnet build -v q -nologo",
   "dotnetConfig": true
 }
