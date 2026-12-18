@@ -1,6 +1,6 @@
 ---
 name: catalyst
-description: Use for OpenAPI or Swagger specs and the typed TypeScript API clients generated from them with Catalyst. Triggers: finding how to call an API endpoint, which parameters, body and response an operation has, listing or searching endpoints, what a spec change breaks, regenerating or checking a generated client, catalyst.config.json, keeping generated clients in sync with the backend, openapi.json / swagger.json / openapi.yaml.
+description: "Use for OpenAPI or Swagger specs and the typed TypeScript API clients generated from them with Catalyst. Triggers: finding how to call an API endpoint, which parameters, body and response an operation has, listing or searching endpoints, what a spec change breaks, regenerating or checking a generated client, catalyst.config.json, keeping generated clients in sync with the backend, openapi.json / swagger.json / openapi.yaml."
 ---
 
 # Catalyst
