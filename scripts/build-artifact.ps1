@@ -25,3 +25,17 @@ $exe = Join-Path $dist 'Catalyst.exe'
 if (-not (Test-Path $exe)) {
     throw "The publish did not produce $exe."
 }
+
+# Native AOT cannot build for Linux from Windows, so the Linux files are self-contained single files instead.
+foreach ($rid in 'linux-x64', 'linux-arm64') {
+    $output = Join-Path $dist $rid
+    dotnet publish (Join-Path $root 'Catalyst.csproj') --configuration Release --runtime $rid --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false --output $output --nologo
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet publish for $rid failed with exit code $LASTEXITCODE."
+    }
+
+    $binary = Join-Path $output 'Catalyst'
+    if (-not (Test-Path $binary)) {
+        throw "The publish did not produce $binary."
+    }
+}
