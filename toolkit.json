@@ -17,6 +17,17 @@
     { "from": "dist/Catalyst.exe", "to": "catalyst.exe" },
     { "from": "skills", "to": "skills" }
   ],
+  "platforms": {
+    "linux-x64": {
+      "entrypoint": "catalyst",
+      "package": [{ "from": "dist/linux-x64/Catalyst", "to": "catalyst" }]
+    },
+    "linux-arm64": {
+      "entrypoint": "catalyst",
+      "package": [{ "from": "dist/linux-arm64/Catalyst", "to": "catalyst" }]
+    }
+  },
+  "keep": "all",
   "agents": {
     "mcp": { "name": "catalyst", "args": ["mcp"] },
     "skills": ["skills/catalyst"]

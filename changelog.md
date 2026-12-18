@@ -1,5 +1,12 @@
 # catalyst changelog
 
+## 0.8.0 — 2026-12-18
+### Linux builds for CI
+Catalyst runs on Linux again, so CI can check generated clients on x64 and ARM64 runners.
++ Linux x64 and ARM64 builds at downloads.alulore.com: one self-contained file each, with no .NET runtime to install
++ Every published version stays available, so CI can download the one that generated a client
+~ Binaries are no longer attached to GitHub releases
+
 ## 0.7.1 — 2026-11-22
 ### Rebuilt on .NET 11
 The same commands and output, rebuilt on .NET 11 under stricter checks.
