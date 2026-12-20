@@ -1,7 +1,7 @@
 {
   "$schema": "./.agentfile/agentfile.schema.json",
   "kit": "agentfile",
-  "version": "0.32.0",
+  "version": "0.33.1",
   "skills": [
     "pull-request",
     "fix-ci",
@@ -12,9 +12,9 @@
     "workspace-hygiene"
   ],
   "files": {
-    "AGENTS.md": "9f296dc4ebe0ce06df0a005b1b118abf03a492696450270b9d97477a05856786",
+    "AGENTS.md": "d178923e5b9cd77377d43c975a62500db72a6e44dd5fc78593156d6c1b9a70a1",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
-    ".agentfile/Agentfile.targets": "8cbaa9258f2bd694d0895ee82a00dc9623ea37ca23526665d8fbf9a79cc4c752",
+    ".agentfile/Agentfile.targets": "5e2fade1e92725e5e69276515275cadd613457491ee0bf15e85089d24ee16a59",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
     ".agentfile/agentfile.exe.globalconfig": "eb7ce572a0e62d0904109d2c85b76ebc692b6432332e7e510bf9f19b9367def8",
     ".agentfile/agentfile.globalconfig": "3d250506f365a0af0c9648552932d23ea5301573da2168c96ea240b221ffcecf",
