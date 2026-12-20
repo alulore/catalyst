@@ -7,7 +7,7 @@ namespace Catalyst.Tests.TypeScript;
 /// <summary>
 /// Proves the snapshots are real TypeScript: every snapshot must compile with tsc --strict, and the
 /// compiled clients are exercised against a stubbed fetch (runtime/*.test.mjs, run by node:test).
-/// Needs node and npm on PATH; the first run installs the pinned TypeScript with npm ci.
+/// Needs node on PATH and the pinned TypeScript compiler (see TypeScriptToolchain); nothing is installed or written inside the repo.
 /// </summary>
 [Collection("TypeScript")]
 public class GeneratedTypeScriptTests
@@ -33,92 +33,116 @@ public class GeneratedTypeScriptTests
         ToolResult result = await TypeScriptToolchain.RunAsync(
             "node",
             ["--test", "runtime/*.test.mjs"],
-            TestPaths.TypeScriptDirectory
+            _toolchain.ProjectDirectory
         );
 
         result.ExitCode.ShouldBe(0, "node --test failed:" + Environment.NewLine + result.Output);
     }
 }
 
-/// <summary>Every test class that needs the TypeScript toolchain shares one instance, so npm ci never runs twice at once.</summary>
+/// <summary>Every test class that needs the TypeScript toolchain shares one instance, so the snapshots are compiled once.</summary>
 [CollectionDefinition("TypeScript")]
 public sealed class TypeScriptCollection : ICollectionFixture<TypeScriptToolchain> { }
 
-/// <summary>Installs the TypeScript compiler once per test run and compiles the snapshots on demand.</summary>
+/// <summary>
+/// Copies the TypeScript project and the snapshots into a temp folder, compiles them there and removes the folder afterwards,
+/// so no test writes into the repo tree. The compiler is never installed here: it comes from CATALYST_TSC or from
+/// Catalyst.Tests/TypeScript/node_modules (run npm ci there once); a missing compiler fails the tests with that instruction.
+/// </summary>
 public sealed class TypeScriptToolchain : IAsyncLifetime
 {
+    private const string CompilerPathVariable = "CATALYST_TSC";
+
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(5);
+
+    private string? _workDirectory;
 
     public ToolResult? CompileResult { get; private set; }
 
     public ToolResult Compile =>
         CompileResult ?? throw new InvalidOperationException("The toolchain is not initialized.");
 
+    /// <summary>The copy of Catalyst.Tests/TypeScript the compiler and the runtime tests run in.</summary>
+    public string ProjectDirectory =>
+        Path.Combine(
+            _workDirectory
+                ?? throw new InvalidOperationException("The toolchain is not initialized."),
+            "TypeScript"
+        );
+
     public async ValueTask InitializeAsync()
     {
-        string typeScript = TestPaths.TypeScriptDirectory;
-
-        if (!File.Exists(CompilerPath))
-        {
-            ToolResult install = await RunAsync(
-                "npm",
-                ["ci", "--no-audit", "--no-fund"],
-                typeScript
-            );
-            if (install.ExitCode != 0)
-            {
-                throw new InvalidOperationException(
-                    "npm ci failed in " + typeScript + ":" + Environment.NewLine + install.Output
-                );
-            }
-        }
-
-        CompileResult = await RunAsync(
-            "node",
-            [CompilerPath, "-p", "tsconfig.json"],
-            TestPaths.TypeScriptDirectory
+        string compiler = FindCompiler();
+        _workDirectory = Path.Combine(
+            Path.GetTempPath(),
+            "catalyst-typescript-" + Guid.NewGuid().ToString("N")
         );
+        CopyProject(TestPaths.TypeScriptDirectory, ProjectDirectory);
+        CopySnapshots(Path.Combine(_workDirectory, "Snapshots"));
+
+        CompileResult = await RunAsync("node", [compiler, "-p", "tsconfig.json"], ProjectDirectory);
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
-    /// <summary>Type-checks standalone TypeScript with the same strictness as the snapshots.</summary>
-    public async Task<ToolResult> TypecheckAsync(string code)
+    public ValueTask DisposeAsync()
     {
-        string directory = Path.Combine(TestPaths.TypeScriptDirectory, "build", "lookup");
-        Directory.CreateDirectory(directory);
-        string file = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".ts");
-        await File.WriteAllTextAsync(file, code, TestContext.Current.CancellationToken);
-
-        try
+        if (_workDirectory != null)
         {
-            return await RunAsync(
-                "node",
-                [
-                    CompilerPath,
-                    file,
-                    "--noEmit",
-                    "--strict",
-                    "--target",
-                    "ES2022",
-                    "--lib",
-                    "ES2022,DOM",
-                ],
-                TestPaths.TypeScriptDirectory
+            Directory.Delete(_workDirectory, recursive: true);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    private static string FindCompiler()
+    {
+        string? fromEnvironment = Environment.GetEnvironmentVariable(CompilerPathVariable);
+        string compiler = string.IsNullOrWhiteSpace(fromEnvironment)
+            ? Path.Combine(
+                TestPaths.TypeScriptDirectory,
+                "node_modules",
+                "typescript",
+                "bin",
+                "tsc"
+            )
+            : fromEnvironment;
+
+        if (!File.Exists(compiler))
+        {
+            throw new InvalidOperationException(
+                $"The TypeScript compiler was not found at '{compiler}'. Run 'npm ci' in "
+                    + $"{TestPaths.TypeScriptDirectory} once, or set {CompilerPathVariable} to the path of tsc "
+                    + "(typescript/bin/tsc). The tests never install it themselves."
             );
         }
-        finally
+
+        return compiler;
+    }
+
+    private static void CopyProject(string source, string target)
+    {
+        Directory.CreateDirectory(Path.Combine(target, "runtime"));
+        foreach (string file in new[] { "package.json", "tsconfig.json" })
         {
-            File.Delete(file);
+            File.Copy(Path.Combine(source, file), Path.Combine(target, file));
+        }
+
+        foreach (string file in Directory.GetFiles(Path.Combine(source, "runtime")))
+        {
+            File.Copy(file, Path.Combine(target, "runtime", Path.GetFileName(file)));
         }
     }
 
-    private static string CompilerPath =>
-        Path.Combine(TestPaths.TypeScriptDirectory, "node_modules", "typescript", "bin", "tsc");
+    private static void CopySnapshots(string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (string name in TestPaths.SnapshotSpecs)
+        {
+            File.Copy(TestPaths.SnapshotPath(name), Path.Combine(target, name + ".ts"));
+        }
+    }
 
     /// <summary>
-    /// Runs a command and captures its output. npm is a .cmd shim on Windows, which CreateProcess
-    /// cannot start directly, so it goes through cmd.exe there.
+    /// Runs a command and captures its output.
     /// Reading to the end after the process exits drains whatever is left in the pipes.
     /// </summary>
     public static async Task<ToolResult> RunAsync(
@@ -129,22 +153,12 @@ public sealed class TypeScriptToolchain : IAsyncLifetime
     {
         ProcessStartInfo startInfo = new()
         {
+            FileName = tool,
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-
-        if (OperatingSystem.IsWindows() && tool == "npm")
-        {
-            startInfo.FileName = "cmd.exe";
-            startInfo.ArgumentList.Add("/c");
-            startInfo.ArgumentList.Add("npm");
-        }
-        else
-        {
-            startInfo.FileName = tool;
-        }
 
         foreach (string argument in arguments)
         {
@@ -159,7 +173,7 @@ public sealed class TypeScriptToolchain : IAsyncLifetime
         catch (Win32Exception ex)
         {
             throw new InvalidOperationException(
-                $"Could not start '{tool}'. These tests need node and npm on PATH (Node 22 or newer). {ex.Message}",
+                $"Could not start '{tool}'. These tests need node on PATH (Node 22 or newer). {ex.Message}",
                 ex
             );
         }

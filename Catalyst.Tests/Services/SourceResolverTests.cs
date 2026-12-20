@@ -9,7 +9,8 @@ using Shouldly;
 
 namespace Catalyst.Tests.Services;
 
-public class SourceResolverTests
+public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer server)
+    : IClassFixture<SourceResolverTests.SelfSignedHttpsServer>
 {
     [Theory]
     [InlineData("https://api.example.com/openapi.json", SourceType.Url)]
@@ -63,48 +64,42 @@ public class SourceResolverTests
     [Fact]
     public async Task Resolve_RejectsSelfSignedCertificate_ByDefault()
     {
-        await using SelfSignedHttpsServer server = new(
-            """{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}"""
-        );
-
         Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
-            $"https://localhost:{server.Port}/openapi.json",
+            $"https://127.0.0.1:{server.Port}/openapi.json",
             CancellationToken.None
         );
 
         result.IsSuccess.ShouldBeFalse();
+        result.ErrorMessage.ShouldContain("Failed to fetch URL", Case.Sensitive);
+        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
     }
 
     [Fact]
     public async Task Resolve_AcceptsSelfSignedCertificate_WhenInsecure()
     {
-        const string spec = """{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}""";
-        await using SelfSignedHttpsServer server = new(spec);
-
         Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
-            $"https://localhost:{server.Port}/openapi.json",
+            $"https://127.0.0.1:{server.Port}/openapi.json",
             insecure: true,
             cancellationToken: CancellationToken.None
         );
 
         result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldNotBeNull().Content.ShouldBe(spec);
+        result.Value.ShouldNotBeNull().Content.ShouldBe(SelfSignedHttpsServer.Body);
     }
 
     /// <summary>
     /// Minimal single-request HTTPS server that presents a freshly generated
     /// self-signed certificate, so certificate validation failures can be exercised.
     /// </summary>
-    private sealed class SelfSignedHttpsServer : IAsyncDisposable
+    public sealed class SelfSignedHttpsServer : IAsyncDisposable
     {
         private readonly TcpListener _listener;
         private readonly X509Certificate2 _certificate;
         private readonly CancellationTokenSource _cts = new();
         private readonly Task _acceptLoop;
 
-        public SelfSignedHttpsServer(string body)
+        public SelfSignedHttpsServer()
         {
-            Body = body;
             _certificate = CreateSelfSignedCertificate();
             _listener = new TcpListener(IPAddress.Loopback, 0);
             _listener.Start();
@@ -112,7 +107,8 @@ public class SourceResolverTests
             _acceptLoop = Task.Run(() => AcceptLoopAsync(_cts.Token), _cts.Token);
         }
 
-        public string Body { get; }
+        public const string Body =
+            """{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{}}""";
 
         public int Port { get; }
 
@@ -131,6 +127,7 @@ public class SourceResolverTests
 
             SubjectAlternativeNameBuilder san = new();
             san.AddDnsName("localhost");
+            san.AddIpAddress(IPAddress.Loopback);
             request.CertificateExtensions.Add(san.Build());
             request.CertificateExtensions.Add(
                 new X509BasicConstraintsExtension(false, false, 0, false)
@@ -251,36 +248,133 @@ public class SourceResolverTests
     [Fact]
     public async Task Resolve_ReportsATimeout_WhenTheServerNeverAnswers()
     {
-        using TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-
         Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
-            $"http://127.0.0.1:{port}/openapi.json",
-            insecure: false,
+            "http://example.test/openapi.json",
+            () => new HangingHandler(),
             CancellationToken.None,
-            timeout: TimeSpan.FromMilliseconds(300)
+            timeout: TimeSpan.FromMilliseconds(1)
         );
 
         result.IsSuccess.ShouldBeFalse();
-        result.ErrorMessage.ShouldContain("timed out", Case.Sensitive);
+        result.ErrorMessage.ShouldStartWith("Request timed out after 0 seconds.", Case.Sensitive);
+        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceTimeout);
     }
 
     [Fact]
     public async Task Resolve_ThrowsCancelled_InsteadOfReportingATimeout_WhenTheCallerCancels()
     {
-        using TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        using CancellationTokenSource cancellation = new(TimeSpan.FromMilliseconds(300));
+        using CancellationTokenSource cancellation = new();
+        HangingHandler handler = new(onRequest: cancellation.Cancel);
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
             SourceResolver.ResolveAsync(
-                $"http://127.0.0.1:{port}/openapi.json",
-                insecure: false,
+                "http://example.test/openapi.json",
+                () => handler,
                 cancellation.Token
             )
         );
+        handler.Requests.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Resolve_ReportsAFetchFailure_WhenTheConnectionFails()
+    {
+        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
+            "http://example.test/openapi.json",
+            () => new FailingHandler(new HttpRequestException("connection refused")),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.ShouldBeFalse();
+        result.ErrorMessage.ShouldBe("Failed to fetch URL: connection refused");
+        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
+    }
+
+    [Fact]
+    public async Task Resolve_ReportsAFetchFailure_WhenTheServerAnswers500()
+    {
+        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
+            "http://example.test/openapi.json",
+            () => new StatusHandler(HttpStatusCode.InternalServerError),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.ShouldBeFalse();
+        result.ErrorMessage.ShouldContain("Failed to fetch URL", Case.Sensitive);
+        result.ErrorMessage.ShouldContain("500", Case.Sensitive);
+        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
+    }
+
+    [Fact]
+    public async Task Resolve_ReportsAnUnexpectedFailure_WhenTheHandlerThrowsSomethingElse()
+    {
+        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
+            "http://example.test/openapi.json",
+            () => new FailingHandler(new InvalidOperationException("boom")),
+            CancellationToken.None
+        );
+
+        result.IsSuccess.ShouldBeFalse();
+        result.ErrorMessage.ShouldBe("Unexpected error while fetching URL: boom");
+    }
+
+    [Fact]
+    public async Task Resolve_DisposesTheHandler_AfterTheFetch()
+    {
+        StatusHandler handler = new(HttpStatusCode.OK);
+
+        await SourceResolver.ResolveAsync(
+            "http://example.test/openapi.json",
+            () => handler,
+            CancellationToken.None
+        );
+
+        handler.IsDisposed.ShouldBeTrue();
+    }
+
+    /// <summary>Never answers: waits until the request is cancelled by the client timeout or the caller.</summary>
+    private sealed class HangingHandler(Action? onRequest = null) : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            Requests++;
+            onRequest?.Invoke();
+            TaskCompletionSource<HttpResponseMessage> never = new();
+            await using CancellationTokenRegistration registration = cancellationToken.Register(
+                () =>
+                    never.TrySetCanceled(cancellationToken)
+            );
+            return await never.Task.ConfigureAwait(false);
+        }
+    }
+
+    private sealed class FailingHandler(Exception failure) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) => Task.FromException<HttpResponseMessage>(failure);
+    }
+
+    private sealed class StatusHandler(HttpStatusCode status) : HttpMessageHandler
+    {
+        public bool IsDisposed { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent("{}") });
+
+        protected override void Dispose(bool disposing)
+        {
+            IsDisposed = true;
+            base.Dispose(disposing);
+        }
     }
 
     [Fact]
@@ -313,22 +407,5 @@ public class SourceResolverTests
         {
             File.Delete(path);
         }
-    }
-
-    [Fact]
-    public async Task Resolve_ReportsAFetchFailure_WhenNothingListensOnThePort()
-    {
-        using TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-
-        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
-            $"http://127.0.0.1:{port}/openapi.json",
-            CancellationToken.None
-        );
-
-        result.IsSuccess.ShouldBeFalse();
-        result.ErrorMessage.ShouldContain("Failed to fetch URL", Case.Sensitive);
     }
 }

@@ -49,6 +49,10 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install the TypeScript compiler for the generated-client tests
+        working-directory: Catalyst.Tests/TypeScript
+        run: npm ci --no-audit --no-fund
+
       - name: Restore
         run: dotnet restore
 

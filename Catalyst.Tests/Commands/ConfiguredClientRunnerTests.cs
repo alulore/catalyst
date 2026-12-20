@@ -305,7 +305,7 @@ public class ConfiguredClientRunnerTests
         }
     }
 
-    /// <summary>A NUL in the output path makes the file system throw an ArgumentException, not an IOException.</summary>
+    /// <summary>A NUL in the output path makes the file system throw an ArgumentException, which the writer reports as WRITE_FAILED.</summary>
     [Fact]
     public async Task RunAsync_ContinuesWithTheNextClient_WhenOneThrowsUnexpectedly()
     {
@@ -341,9 +341,62 @@ public class ConfiguredClientRunnerTests
 
             outcomes[0].Failed.ShouldBeTrue();
             outcomes[0].Name.ShouldBe("Broken");
-            string.IsNullOrWhiteSpace(outcomes[0].Error.ShouldNotBeNull().Message).ShouldBeFalse();
+            outcomes[0].Error.ShouldNotBeNull().Code.ShouldBe(IssueCodes.WriteFailed);
+            outcomes[0]
+                .Error.ShouldNotBeNull()
+                .Message.ShouldContain("Null character", Case.Sensitive);
+            outcomes[0].Source.ShouldBe(Path.Combine(dir, "openapi.json"));
             outcomes[1].Failed.ShouldBeFalse();
             File.Exists(Path.Combine(dir, "out", "Works.ts")).ShouldBeTrue();
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    /// <summary>A NUL in the source path makes Path.GetFullPath throw before any result exists, so the runner itself must report it.</summary>
+    [Fact]
+    public async Task RunAsync_ReportsAnUnexpectedException_AsGenerationFailedForThatClientOnly()
+    {
+        string dir = CreateTempDirectory();
+        try
+        {
+            await File.WriteAllTextAsync(
+                Path.Combine(dir, "openapi.json"),
+                Spec,
+                TestContext.Current.CancellationToken
+            );
+
+            CatalystConfig config = ConfigWith(
+                new OpenApiClientConfig
+                {
+                    Name = "Broken",
+                    Source = "bad\0.json",
+                    Output = "out",
+                },
+                new OpenApiClientConfig
+                {
+                    Name = "Works",
+                    Source = "openapi.json",
+                    Output = "out",
+                }
+            );
+
+            List<ClientResult> outcomes = await ConfiguredClientRunner.RunAsync(
+                config,
+                dir,
+                CancellationToken.None
+            );
+
+            outcomes[0].Failed.ShouldBeTrue();
+            outcomes[0].Name.ShouldBe("Broken");
+            outcomes[0].Source.ShouldBe(Path.Combine(dir, "bad\0.json"));
+            outcomes[0].Error.ShouldNotBeNull().Code.ShouldBe(IssueCodes.GenerationFailed);
+            outcomes[0]
+                .Error.ShouldNotBeNull()
+                .Message.ShouldContain("Null character", Case.Sensitive);
+            outcomes[1].Status.ShouldBe(ClientStatus.Written);
         }
         finally
         {
@@ -412,9 +465,13 @@ public class ConfiguredClientRunnerTests
             ).ShouldHaveSingleItem();
 
             outcome.Failed.ShouldBeTrue();
-            outcome
-                .Error.ShouldNotBeNull()
-                .Message.ShouldNotContain("empty result", Case.Sensitive);
+            outcome.Error.ShouldNotBeNull().Code.ShouldBe(IssueCodes.ParseFailed);
+            outcome.Name.ShouldBe("Api");
+            outcome.Source.ShouldBe(Path.Combine(dir, "broken.json"));
+            outcome.OutputPath.ShouldBeNull();
+            string message = outcome.Error.ShouldNotBeNull().Message;
+            message.ShouldStartWith("Failed to parse OpenAPI document:", Case.Sensitive);
+            message.ShouldContain("open JSON object or array", Case.Sensitive);
         }
         finally
         {
