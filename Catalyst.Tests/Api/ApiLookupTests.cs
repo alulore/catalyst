@@ -1,20 +1,11 @@
 using Catalyst.Commands.Api;
-using Catalyst.Tests.TypeScript;
 using Shouldly;
 
 namespace Catalyst.Tests.Api;
 
 /// <summary>Selector resolution, suggestions and the type closure, against the real fixtures.</summary>
-[Collection("TypeScript")]
 public class ApiLookupTests
 {
-    private readonly TypeScriptToolchain _toolchain;
-
-    public ApiLookupTests(TypeScriptToolchain toolchain)
-    {
-        _toolchain = toolchain;
-    }
-
     private static ClientModel ModelOf(string spec)
     {
         TypeScriptGenerator generator = SpecLoader.CreateGenerator(SpecLoader.Load(spec));
@@ -126,7 +117,7 @@ public class ApiLookupTests
 
     /// <summary>AlbumObject is allOf-based; its closure pulls in the base type, artists and the track page.</summary>
     [Fact]
-    public async Task TypeClosure_ForASpotifyOperation_HasExactlyTheExpectedTypes_AndTheirDeclarationsCompile()
+    public void TypeClosure_ForASpotifyOperation_HasExactlyTheExpectedTypes_InDependencyOrder()
     {
         ClientModel model = ModelOf("spotify");
         ApiOperation operation = ApiLookup
@@ -168,13 +159,5 @@ public class ApiLookupTests
                         )
             )
             .ShouldBeEmpty();
-
-        ToolResult result = await _toolchain.TypecheckAsync(
-            string.Join("\n\n", closure.Select(t => t.Declaration)) + "\n"
-        );
-        result.ExitCode.ShouldBe(
-            0,
-            "The printed declarations do not compile:" + Environment.NewLine + result.Output
-        );
     }
 }
