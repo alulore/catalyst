@@ -16,16 +16,21 @@ internal static partial class OperationDiff
 
     public static void Compare(ClientModel before, ClientModel after, List<ApiChange> changes)
     {
-        Dictionary<string, ApiOperation> afterByKey = after
-            .Operations.GroupBy(Key)
-            .ToDictionary(g => g.Key, g => g.First());
-        List<ApiOperation> unmatchedAfter = after
-            .Operations.Where(o => !before.Operations.Any(b => Key(b) == Key(o)))
+        List<(string Key, ApiOperation Operation)> beforeKeyed = Keyed(before.Operations);
+        List<(string Key, ApiOperation Operation)> afterKeyed = Keyed(after.Operations);
+        HashSet<string> beforeKeys = beforeKeyed.Select(k => k.Key).ToHashSet();
+        Dictionary<string, ApiOperation> afterByKey = afterKeyed.ToDictionary(
+            k => k.Key,
+            k => k.Operation
+        );
+        List<ApiOperation> unmatchedAfter = afterKeyed
+            .Where(k => !beforeKeys.Contains(k.Key))
+            .Select(k => k.Operation)
             .ToList();
 
-        foreach (ApiOperation old in before.Operations)
+        foreach ((string key, ApiOperation old) in beforeKeyed)
         {
-            ApiOperation? current = afterByKey.GetValueOrDefault(Key(old))
+            ApiOperation? current = afterByKey.GetValueOrDefault(key)
                 ?? TakeMoved(old, unmatchedAfter, changes);
 
             if (current == null)
@@ -63,6 +68,25 @@ internal static partial class OperationDiff
 
     private static string Key(ApiOperation operation) =>
         operation.Method + " " + PathParameter().Replace(operation.Path, "{}");
+
+    /// <summary>
+    /// Pairs each operation with its key. Paths that differ only in a parameter name share a key, so the
+    /// second and later operations with one key are numbered and matched in order instead of colliding.
+    /// </summary>
+    private static List<(string Key, ApiOperation Operation)> Keyed(List<ApiOperation> operations)
+    {
+        Dictionary<string, int> seen = [];
+        List<(string Key, ApiOperation Operation)> keyed = [];
+        foreach (ApiOperation operation in operations)
+        {
+            string key = Key(operation);
+            int occurrence = seen.GetValueOrDefault(key);
+            seen[key] = occurrence + 1;
+            keyed.Add((occurrence == 0 ? key : key + " #" + occurrence, operation));
+        }
+
+        return keyed;
+    }
 
     private static ApiOperation? TakeMoved(
         ApiOperation old,

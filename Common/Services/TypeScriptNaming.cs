@@ -185,7 +185,7 @@ internal static class TypeScriptNaming
     /// <summary>True when the text can be used unquoted as a property name or binding.</summary>
     public static bool IsValidIdentifier(string value)
     {
-        return Regex.IsMatch(value, @"^[A-Za-z_$][A-Za-z0-9_$]*$");
+        return Regex.IsMatch(value, @"^[A-Za-z_$][A-Za-z0-9_$]*\z");
     }
 
     /// <summary>Property or object key: bare when it is a valid identifier, otherwise a double-quoted literal.</summary>
