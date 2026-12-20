@@ -12,6 +12,9 @@ namespace Catalyst.Tests.Commands;
 [Collection("AnsiConsole")]
 public class OpenApiCommandTests
 {
+    private static CatalystConfig? ConfigOrNone(string[]? skipPaths) =>
+        skipPaths == null ? null : ConfigWith(skipPaths);
+
     private static CatalystConfig ConfigWith(params string[] skipPaths) =>
         new()
         {
@@ -29,68 +32,176 @@ public class OpenApiCommandTests
         settings.Insecure.ShouldBeFalse();
     }
 
-    [Fact]
-    public void ResolveSkipPaths_UsesCli_WhenProvided()
+    public sealed record SkipPathsRow(
+        string Name,
+        string[]? Cli,
+        string[]? Config,
+        string[] Expected
+    )
     {
-        List<string> result = OpenApiCommand.ResolveSkipPaths(["/cli/"], ConfigWith("/cfg/"));
-
-        result.ShouldBe(["/cli/"]);
+        public override string ToString() => Name;
     }
 
-    [Fact]
-    public void ResolveSkipPaths_UsesConfig_WhenCliAbsent()
+    public static IEnumerable<object[]> SkipPathsRows()
     {
-        List<string> result = OpenApiCommand.ResolveSkipPaths(null, ConfigWith("/cfg/"));
-
-        result.ShouldBe(["/cfg/"]);
+        SkipPathsRow[] rows =
+        [
+            new("the CLI wins over the config", ["/cli/"], ["/cfg/"], ["/cli/"]),
+            new("the config applies when the CLI gives none", null, ["/cfg/"], ["/cfg/"]),
+            new("none from either gives an empty list", null, null, []),
+            new("a comma separated CLI value is split", ["/a/, /b/"], null, ["/a/", "/b/"]),
+            new("a repeated CLI option adds up", ["/a/", "/b/"], null, ["/a/", "/b/"]),
+        ];
+        return rows.Select(row => new object[] { row });
     }
 
-    [Fact]
-    public void ResolveSkipPaths_ReturnsEmpty_WhenNeitherProvided()
+    [Theory]
+    [MemberData(nameof(SkipPathsRows))]
+    public void ResolveSkipPaths_TakesTheCliFirst_ThenTheConfig(SkipPathsRow row)
     {
-        List<string> result = OpenApiCommand.ResolveSkipPaths(null, null);
+        CatalystConfig? config = ConfigOrNone(row.Config);
 
-        result.ShouldBeEmpty();
+        OpenApiCommand.ResolveSkipPaths(row.Cli, config).ShouldBe(row.Expected);
     }
 
-    [Fact]
-    public void ResolveSkipPaths_SplitsCommaSeparatedCliValues()
+    public sealed record OutputPathRow(
+        string Name,
+        string Output,
+        string? ClassName,
+        string Expected
+    )
     {
-        List<string> result = OpenApiCommand.ResolveSkipPaths(["/a/, /b/"], null);
-
-        result.ShouldBe(["/a/", "/b/"]);
+        public override string ToString() => Name;
     }
 
-    [Fact]
-    public void ResolveSkipPaths_SupportsRepeatableCliValues()
-    {
-        List<string> result = OpenApiCommand.ResolveSkipPaths(["/a/", "/b/"], null);
-
-        result.ShouldBe(["/a/", "/b/"]);
-    }
-
-    [Fact]
-    public void ResolveOutputPath_UsesClassName_WhenOutputEndsWithSeparator()
+    public static IEnumerable<object[]> OutputPathRows()
     {
         char separator = Path.DirectorySeparatorChar;
-        string result = OpenApiCommand.ResolveOutputPath(
-            $"src{separator}external-apis{separator}",
-            "CommunicationApi"
-        );
-
-        result.ShouldBe(Path.Combine($"src{separator}external-apis", "CommunicationApi.ts"));
+        OutputPathRow[] rows =
+        [
+            new(
+                "a trailing separator makes it a folder named after the class",
+                $"src{separator}external-apis{separator}",
+                "CommunicationApi",
+                Path.Combine($"src{separator}external-apis", "CommunicationApi.ts")
+            ),
+            new(
+                "a folder without a class name gets api.ts",
+                $"src{separator}external-apis{separator}",
+                null,
+                Path.Combine($"src{separator}external-apis", "api.ts")
+            ),
+            new(
+                "a plain file path passes through",
+                "src\\external-apis\\api.ts",
+                "CommunicationApi",
+                "src\\external-apis\\api.ts"
+            ),
+            new(
+                "characters invalid in a file name are replaced",
+                $"out{separator}",
+                "My/Api",
+                Path.Combine("out", "My_Api.ts")
+            ),
+            new("an empty output stays empty", "", null, string.Empty),
+            new("a blank output stays empty", "   ", null, string.Empty),
+            new(
+                "a path without an extension is a folder",
+                Path.Combine("src", "clients"),
+                "Api",
+                Path.Combine("src", "clients", "Api.ts")
+            ),
+        ];
+        return rows.Select(row => new object[] { row });
     }
 
-    [Fact]
-    public void ResolveOutputPath_DefaultsToApi_WhenOutputIsDirectoryAndNoClassName()
+    [Theory]
+    [MemberData(nameof(OutputPathRows))]
+    public void ResolveOutputPath_NamesTheFileTheClientIsWrittenTo(OutputPathRow row)
     {
-        char separator = Path.DirectorySeparatorChar;
-        string result = OpenApiCommand.ResolveOutputPath(
-            $"src{separator}external-apis{separator}",
-            null
-        );
+        OpenApiCommand.ResolveOutputPath(row.Output, row.ClassName).ShouldBe(row.Expected);
+    }
 
-        result.ShouldBe(Path.Combine($"src{separator}external-apis", "api.ts"));
+    public sealed record SettingsRow(
+        string Name,
+        bool IsValid,
+        string? ExpectedLanguage,
+        string Source = "",
+        string? Language = null,
+        string? Output = null,
+        string? ClassName = null,
+        string? SkipPath = null,
+        bool Insecure = false
+    )
+    {
+        public override string ToString() => Name;
+
+        internal OpenApiCommand.Settings ToSettings() =>
+            new()
+            {
+                Source = Source,
+                Language = Language,
+                Output = Output,
+                ClassName = ClassName,
+                SkipPaths = SkipPath == null ? null : [SkipPath],
+                Insecure = Insecure,
+            };
+    }
+
+    public static IEnumerable<object[]> SettingsRows()
+    {
+        SettingsRow[] rows =
+        [
+            new("no source is fine for configured generation", true, null),
+            new(
+                "a language and an output are single client options",
+                false,
+                "typescript",
+                Language: "typescript",
+                Output: "api.ts"
+            ),
+            new("a class name needs a source", false, null, ClassName: "Api"),
+            new("skip paths need a source", false, null, SkipPath: "/x/"),
+            new("insecure needs a source", false, null, Insecure: true),
+            new(
+                "a language with a source needs an output",
+                false,
+                "typescript",
+                Source: "spec.json",
+                Language: "typescript"
+            ),
+            new(
+                "a language with a source and an output is valid",
+                true,
+                "typescript",
+                Source: "spec.json",
+                Language: "typescript",
+                Output: "api.ts"
+            ),
+            new(
+                "an output alone means typescript",
+                true,
+                "typescript",
+                Source: "spec.json",
+                Output: "api.ts"
+            ),
+            new("a source alone has no language", true, null, Source: "spec.json"),
+        ];
+        return rows.Select(row => new object[] { row });
+    }
+
+    [Theory]
+    [MemberData(nameof(SettingsRows))]
+    public void Validate_AcceptsOnlyCombinationsThatMakeSense(SettingsRow row)
+    {
+        row.ToSettings().Validate().Successful.ShouldBe(row.IsValid);
+    }
+
+    [Theory]
+    [MemberData(nameof(SettingsRows))]
+    public void EffectiveLanguage_IsTypeScript_WhenALanguageOrAnOutputIsGiven(SettingsRow row)
+    {
+        row.ToSettings().EffectiveLanguage.ShouldBe(row.ExpectedLanguage);
     }
 
     [Fact]
@@ -108,99 +219,6 @@ public class OpenApiCommandTests
         {
             Directory.Delete(dir);
         }
-    }
-
-    [Fact]
-    public void ResolveOutputPath_PassesThroughPlainFilePath()
-    {
-        string result = OpenApiCommand.ResolveOutputPath(
-            "src\\external-apis\\api.ts",
-            "CommunicationApi"
-        );
-
-        result.ShouldBe("src\\external-apis\\api.ts");
-    }
-
-    /// <summary>'/' is invalid in file names on both Windows and Unix.</summary>
-    [Fact]
-    public void ResolveOutputPath_SanitizesInvalidFileNameCharacters()
-    {
-        char separator = Path.DirectorySeparatorChar;
-
-        string result = OpenApiCommand.ResolveOutputPath($"out{separator}", "My/Api");
-
-        result.ShouldBe(Path.Combine("out", "My_Api.ts"));
-    }
-
-    [Fact]
-    public void ResolveOutputPath_ReturnsEmpty_WhenOutputIsBlank()
-    {
-        OpenApiCommand.ResolveOutputPath("", null).ShouldBe(string.Empty);
-        OpenApiCommand.ResolveOutputPath("   ", null).ShouldBe(string.Empty);
-    }
-
-    [Fact]
-    public void Validate_AllowsMissingSource_ForConfigDrivenGeneration()
-    {
-        new OpenApiCommand.Settings().Validate().Successful.ShouldBeTrue();
-    }
-
-    [Fact]
-    public void Validate_RejectsSingleClientOptions_WithoutSource()
-    {
-        new OpenApiCommand.Settings { Language = "typescript", Output = "api.ts" }
-            .Validate()
-            .Successful.ShouldBeFalse();
-        new OpenApiCommand.Settings { ClassName = "Api" }
-            .Validate()
-            .Successful.ShouldBeFalse();
-        new OpenApiCommand.Settings { SkipPaths = ["/x/"] }
-            .Validate()
-            .Successful.ShouldBeFalse();
-        new OpenApiCommand.Settings { Insecure = true }
-            .Validate()
-            .Successful.ShouldBeFalse();
-    }
-
-    [Fact]
-    public void Validate_RequiresOutput_WhenLanguageIsGivenWithSource()
-    {
-        new OpenApiCommand.Settings { Source = "spec.json", Language = "typescript" }
-            .Validate()
-            .Successful.ShouldBeFalse();
-        new OpenApiCommand.Settings
-        {
-            Source = "spec.json",
-            Language = "typescript",
-            Output = "api.ts",
-        }
-            .Validate()
-            .Successful.ShouldBeTrue();
-    }
-
-    [Fact]
-    public void ResolveOutputPath_TreatsAPathWithoutExtensionAsAFolder()
-    {
-        string result = OpenApiCommand.ResolveOutputPath(Path.Combine("src", "clients"), "Api");
-
-        result.ShouldBe(Path.Combine("src", "clients", "Api.ts"));
-    }
-
-    [Fact]
-    public void EffectiveLanguage_DefaultsToTypeScript_WhenOutputIsGiven()
-    {
-        new OpenApiCommand.Settings
-        {
-            Source = "spec.json",
-            Output = "api.ts",
-        }.EffectiveLanguage.ShouldBe("typescript");
-        new OpenApiCommand.Settings
-        {
-            Source = "spec.json",
-            Language = "typescript",
-            Output = "api.ts",
-        }.EffectiveLanguage.ShouldBe("typescript");
-        new OpenApiCommand.Settings { Source = "spec.json" }.EffectiveLanguage.ShouldBeNull();
     }
 
     /// <summary>"[1]" is a Spectre style tag in markup; the error must be printed as text, not parsed.</summary>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipelines;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Catalyst.Commands.Mcp;
@@ -15,16 +16,44 @@ namespace Catalyst.Tests.Mcp;
 /// Drives the real tool set through the SDK client over in-memory pipes. The payload of each tool is compared with what
 /// the CLI prints with --json for the same inputs; the lookup and diff semantics themselves are tested with the api commands.
 /// </summary>
-/// <summary>Some tests change the working directory (config discovery) and the CLI helper replaces the static consoles.</summary>
+/// <summary>The CLI helper replaces the static consoles, and the configured-client tests change the working directory, so none of this class runs in parallel with the rest.</summary>
 [Collection("AnsiConsole")]
-public class McpServerTests
+public class McpServerTests(McpServerTests.SharedSession shared)
+    : IClassFixture<McpServerTests.SharedSession>
 {
     private static readonly string EdgeCases = TestPaths.SpecPath("edge-cases");
+
+    /// <summary>
+    /// One server and client shared by the tests that only read specs named by absolute path: none of them changes
+    /// the working directory, so the server's start-up is paid once. The server stops when the fixture is disposed.
+    /// </summary>
+    public sealed class SharedSession : IAsyncLifetime
+    {
+        private readonly CancellationTokenSource _stop = new();
+        private Session? _session;
+
+        public McpClient Client => _session.ShouldNotBeNull().Client;
+
+        public async ValueTask InitializeAsync()
+        {
+            _session = await Session.StartAsync(_stop.Token);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_session != null)
+            {
+                await _session.DisposeAsync();
+            }
+
+            await _stop.CancelAsync();
+            _stop.Dispose();
+        }
+    }
 
     private sealed class Session : IAsyncDisposable
     {
         private readonly ServiceProvider _provider;
-        private readonly CancellationTokenSource _stop = new();
 
         public McpClient Client { get; }
 
@@ -34,7 +63,7 @@ public class McpServerTests
             Client = client;
         }
 
-        public static async Task<Session> StartAsync()
+        public static async Task<Session> StartAsync(CancellationToken serverLifetime)
         {
             Pipe clientToServer = new();
             Pipe serverToClient = new();
@@ -49,15 +78,13 @@ public class McpServerTests
                 );
             ServiceProvider provider = services.BuildServiceProvider();
 
-            _ = provider
-                .GetRequiredService<McpServer>()
-                .RunAsync(TestContext.Current.CancellationToken);
+            _ = provider.GetRequiredService<McpServer>().RunAsync(serverLifetime);
             McpClient client = await McpClient.CreateAsync(
                 new StreamClientTransport(
                     clientToServer.Writer.AsStream(),
                     serverToClient.Reader.AsStream()
                 ),
-                cancellationToken: TestContext.Current.CancellationToken
+                cancellationToken: serverLifetime
             );
             return new Session(provider, client);
         }
@@ -66,17 +93,16 @@ public class McpServerTests
         {
             await Client.DisposeAsync();
             await _provider.DisposeAsync();
-            _stop.Dispose();
         }
     }
 
     private static async Task<CallToolResult> Call(
-        Session session,
+        McpClient client,
         string tool,
         Dictionary<string, object?> arguments
     )
     {
-        return await session.Client.CallToolAsync(
+        return await client.CallToolAsync(
             tool,
             arguments,
             cancellationToken: TestContext.Current.CancellationToken
@@ -107,9 +133,7 @@ public class McpServerTests
     [Fact]
     public async Task ToolsList_HasExactlyTheSixTools_EachWithAnInputSchema()
     {
-        await using Session session = await Session.StartAsync();
-
-        IList<McpClientTool> tools = await session.Client.ListToolsAsync(
+        IList<McpClientTool> tools = await shared.Client.ListToolsAsync(
             cancellationToken: TestContext.Current.CancellationToken
         );
 
@@ -135,15 +159,27 @@ public class McpServerTests
             .ShouldHaveSingleItem()
             .GetString()
             .ShouldBe("operation");
+        shared.Client.ServerInfo.Version.ShouldBe(ApplicationVersion.Current);
+        string[] readOnlyDeclared = typeof(CatalystTools)
+            .GetMethods()
+            .Select(m => m.GetCustomAttribute<McpServerToolAttribute>())
+            .OfType<McpServerToolAttribute>()
+            .Where(a => a.ReadOnly)
+            .Select(a => a.Name.ShouldNotBeNull())
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        tools
+            .Where(t => t.ProtocolTool.Annotations?.ReadOnlyHint == true)
+            .Select(t => t.Name)
+            .Order(StringComparer.Ordinal)
+            .ShouldBe(readOnlyDeclared);
     }
 
     [Fact]
     public async Task LookupTools_ReturnThePayloadOfTheMatchingCliCommand()
     {
-        await using Session session = await Session.StartAsync();
-
         CallToolResult list = await Call(
-            session,
+            shared.Client,
             "list_operations",
             new()
             {
@@ -153,12 +189,12 @@ public class McpServerTests
             }
         );
         CallToolResult show = await Call(
-            session,
+            shared.Client,
             "show_operation",
             new() { ["source"] = EdgeCases, ["operation"] = "PUT /items/{id}" }
         );
         CallToolResult shortShow = await Call(
-            session,
+            shared.Client,
             "show_operation",
             new()
             {
@@ -168,7 +204,7 @@ public class McpServerTests
             }
         );
         CallToolResult type = await Call(
-            session,
+            shared.Client,
             "show_type",
             new()
             {
@@ -249,10 +285,9 @@ public class McpServerTests
                 spec.ToJsonString(),
                 TestContext.Current.CancellationToken
             );
-            await using Session session = await Session.StartAsync();
 
             CallToolResult diff = await Call(
-                session,
+                shared.Client,
                 "diff_spec",
                 new() { ["base"] = EdgeCases, ["source"] = newPath }
             );
@@ -279,16 +314,17 @@ public class McpServerTests
     [Fact]
     public async Task UnknownOperation_IsAToolError_WithTheCliCodeAndSuggestions()
     {
-        await using Session session = await Session.StartAsync();
-
         CallToolResult result = await Call(
-            session,
+            shared.Client,
             "show_operation",
             new() { ["source"] = EdgeCases, ["operation"] = "get.serch" }
         );
 
         result.IsError.ShouldBe(true);
         JsonNode payload = Structured(result);
+        JsonNode
+            .DeepEquals(Cli("api", "show", "get.serch", "--source", EdgeCases, "--json"), payload)
+            .ShouldBeTrue();
         payload["error"]
             .ShouldNotBeNull()["code"]
             .ShouldNotBeNull()
@@ -320,11 +356,13 @@ public class McpServerTests
                 TestContext.Current.CancellationToken
             );
             Directory.SetCurrentDirectory(dir);
-            await using Session session = await Session.StartAsync();
+            await using Session session = await Session.StartAsync(
+                TestContext.Current.CancellationToken
+            );
 
-            JsonNode clients = Structured(await Call(session, "list_clients", []));
+            JsonNode clients = Structured(await Call(session.Client, "list_clients", []));
             CallToolResult missing = await Call(
-                session,
+                session.Client,
                 "generate_clients",
                 new() { ["check"] = true }
             );
@@ -333,12 +371,12 @@ public class McpServerTests
                 !Directory.Exists(Path.Combine(dir, "out"))
                 && !Directory.Exists(Path.Combine(dir, "other"));
             CallToolResult unknown = await Call(
-                session,
+                session.Client,
                 "generate_clients",
                 new() { ["client"] = "Nope" }
             );
             CallToolResult generated = await Call(
-                session,
+                session.Client,
                 "generate_clients",
                 new() { ["client"] = "Small" }
             );
@@ -389,9 +427,11 @@ public class McpServerTests
         try
         {
             Directory.SetCurrentDirectory(dir);
-            await using Session session = await Session.StartAsync();
+            await using Session session = await Session.StartAsync(
+                TestContext.Current.CancellationToken
+            );
 
-            CallToolResult result = await Call(session, "list_clients", []);
+            CallToolResult result = await Call(session.Client, "list_clients", []);
 
             result.IsError.ShouldBe(false);
             Structured(result)["clients"].ShouldNotBeNull().AsArray().ShouldBeEmpty();

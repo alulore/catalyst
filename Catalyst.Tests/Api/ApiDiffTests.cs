@@ -342,6 +342,28 @@ public class ApiDiffTests
             .ShouldBe(row.Expected.OrderBy(s => s, StringComparer.Ordinal));
     }
 
+    /// <summary>"/a/{id}" and "/a/{name}" are the same template to the comparison; each must still pair with itself.</summary>
+    [Fact]
+    public void Compare_FindsNoChanges_WhenTwoPathsDifferOnlyInAParameterName()
+    {
+        ClientModel model = ModelOf(
+            SpecLoader.Parse(
+                """
+                { "openapi": "3.0.3", "info": { "title": "Twins", "version": "1" }, "paths": {
+                  "/a/{id}": { "get": { "operationId": "one",
+                    "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                    "responses": { "200": { "description": "ok" } } } },
+                  "/a/{name}": { "get": { "operationId": "two",
+                    "parameters": [ { "name": "name", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                    "responses": { "200": { "description": "ok" } } } } } }
+                """
+            )
+        );
+
+        model.Operations.Count.ShouldBe(2);
+        ApiDiff.Compare(model, model).ShouldBeEmpty();
+    }
+
     [Fact]
     public void Compare_FindsNoChanges_WhenASpecIsComparedWithItself()
     {
