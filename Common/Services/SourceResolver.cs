@@ -60,9 +60,20 @@ internal static class SourceResolver
     /// Reads the spec from a file or URL. Cancelling <paramref name="cancellationToken"/> throws an
     /// <see cref="OperationCanceledException"/>; only a real timeout is reported as an error result.
     /// </summary>
-    public static async Task<Result<SourceResolveResult>> ResolveAsync(
+    public static Task<Result<SourceResolveResult>> ResolveAsync(
         string source,
         bool insecure,
+        CancellationToken cancellationToken,
+        TimeSpan? timeout = null
+    ) => ResolveAsync(source, () => CreateHttpHandler(insecure), cancellationToken, timeout);
+
+    /// <summary>
+    /// The HTTP edge seam: <paramref name="createHandler"/> supplies the handler for a URL source, and it is disposed after the fetch.
+    /// Internal, so only this assembly and its tests can replace the handler; the public overload always uses <see cref="CreateHttpHandler"/>.
+    /// </summary>
+    internal static async Task<Result<SourceResolveResult>> ResolveAsync(
+        string source,
+        Func<HttpMessageHandler> createHandler,
         CancellationToken cancellationToken,
         TimeSpan? timeout = null
     )
@@ -73,7 +84,7 @@ internal static class SourceResolver
         {
             return await ResolveUrlAsync(
                     source,
-                    insecure,
+                    createHandler,
                     timeout ?? DefaultHttpTimeout,
                     cancellationToken
                 )
@@ -107,14 +118,14 @@ internal static class SourceResolver
     /// <summary>A cancellation the caller asked for (Ctrl+C) propagates; any other cancelled request is a timeout.</summary>
     private static async Task<Result<SourceResolveResult>> ResolveUrlAsync(
         string url,
-        bool insecure,
+        Func<HttpMessageHandler> createHandler,
         TimeSpan timeout,
         CancellationToken cancellationToken
     )
     {
         try
         {
-            using HttpClientHandler handler = CreateHttpHandler(insecure);
+            using HttpMessageHandler handler = createHandler();
             using HttpClient client = new(handler);
             client.Timeout = timeout;
             client.DefaultRequestHeaders.Add("User-Agent", "Catalyst-CLI/1.0");
