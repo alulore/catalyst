@@ -51,4 +51,5 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 ## Project overrides
 
 <!-- agentfile:overrides -->
+- While working, run one test class: `dotnet test --project Catalyst.Tests/Catalyst.Tests.csproj --filter-class "*.<Class>Tests"`. It fails when no class matches.
 <!-- /agentfile:overrides -->
