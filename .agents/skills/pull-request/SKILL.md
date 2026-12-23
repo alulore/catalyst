@@ -64,8 +64,6 @@ the user already said to create it.
 - Use a temp body file. Add `--draft` when checks fail or the user asks.
   Return the URL. Do not merge.
 
-If the user wants the PR watched after creation, use the `babysit` skill.
-
 If checks pass, create ready. If they fail, create a draft and name the
 failures.
 
