@@ -13,37 +13,43 @@ public class ApiLookupTests
         return generator.Model;
     }
 
-    [Theory]
-    [InlineData("GET /items/{id}", "client.get.itemsId")]
-    [InlineData("get /items/{whatever}", "client.get.itemsId")]
-    [InlineData("PUT /items/{id}", "client.put.itemsId")]
-    [InlineData("getSearch", "client.get.search")]
-    [InlineData("GETSEARCH", "client.get.search")]
-    [InlineData("get.search", "client.get.search")]
-    [InlineData("client.get.search", "client.get.search")]
-    [InlineData("PostcodeLookup", "client.post.postcodeLookup")]
-    [InlineData("post.PostcodeLookup", "client.post.postcodeLookup")]
-    public void FindOperation_ResolvesEverySelectorForm(string selector, string expectedCall)
-    {
-        OperationMatch match = ApiLookup.FindOperation(ModelOf("edge-cases"), selector);
-
-        (match.Operation?.Call).ShouldBe(expectedCall);
-    }
-
-    [Theory]
-    [InlineData("GET /albums/{id}", "client.get.anAlbum")]
-    [InlineData("get-an-album", "client.get.anAlbum")]
-    [InlineData("get.anAlbum", "client.get.anAlbum")]
-    public void FindOperation_ResolvesSpotifyOperations(string selector, string expectedCall)
-    {
-        OperationMatch match = ApiLookup.FindOperation(ModelOf("spotify"), selector);
-
-        (match.Operation?.Call).ShouldBe(expectedCall);
-    }
-
     [Fact]
-    public void FindOperation_ReportsAmbiguity_WithTheCandidates()
+    public void FindOperation()
     {
+        Cases.Each(
+            (string selector, string expectedCall) =>
+            {
+                OperationMatch match = ApiLookup.FindOperation(ModelOf("edge-cases"), selector);
+
+                (match.Operation?.Call).ShouldBe(expectedCall);
+            },
+            [
+                ("GET /items/{id}", "client.get.itemsId"),
+                ("get /items/{whatever}", "client.get.itemsId"),
+                ("PUT /items/{id}", "client.put.itemsId"),
+                ("getSearch", "client.get.search"),
+                ("GETSEARCH", "client.get.search"),
+                ("get.search", "client.get.search"),
+                ("client.get.search", "client.get.search"),
+                ("PostcodeLookup", "client.post.postcodeLookup"),
+                ("post.PostcodeLookup", "client.post.postcodeLookup"),
+            ]
+        );
+
+        Cases.Each(
+            (string selector, string expectedCall) =>
+            {
+                OperationMatch match = ApiLookup.FindOperation(ModelOf("spotify"), selector);
+
+                (match.Operation?.Call).ShouldBe(expectedCall);
+            },
+            [
+                ("GET /albums/{id}", "client.get.anAlbum"),
+                ("get-an-album", "client.get.anAlbum"),
+                ("get.anAlbum", "client.get.anAlbum"),
+            ]
+        );
+
         ApiOperation First(string path) =>
             new(
                 "GET",
@@ -72,11 +78,7 @@ public class ApiLookupTests
         byId.ErrorCode.ShouldBe("OPERATION_AMBIGUOUS");
         byId.Suggestions.Count.ShouldBe(2);
         byShape.ErrorCode.ShouldBe("OPERATION_AMBIGUOUS");
-    }
 
-    [Fact]
-    public void FindOperation_SuggestsTheClosestOperations_WhenNothingMatches()
-    {
         OperationMatch typo = ApiLookup.FindOperation(ModelOf("edge-cases"), "get.serch");
         OperationMatch spotify = ApiLookup.FindOperation(ModelOf("spotify"), "album");
 
@@ -101,7 +103,7 @@ public class ApiLookupTests
     }
 
     [Fact]
-    public void TypeClosure_ListsDependenciesFirst_AndDepthStopsTheWalk()
+    public void TypeClosure()
     {
         ClientModel model = ModelOf("spotify");
 
@@ -113,18 +115,13 @@ public class ApiLookupTests
             .TypeClosure(model, ["AlbumObject"], depth: 1)
             .Select(t => t.Name)
             .ShouldBe(["AlbumBase", "ArtistObject", "PagingSimplifiedTrackObject", "AlbumObject"]);
-    }
 
-    /// <summary>AlbumObject is allOf-based; its closure pulls in the base type, artists and the track page.</summary>
-    [Fact]
-    public void TypeClosure_ForASpotifyOperation_HasExactlyTheExpectedTypes_InDependencyOrder()
-    {
-        ClientModel model = ModelOf("spotify");
+        ClientModel model2 = ModelOf("spotify");
         ApiOperation operation = ApiLookup
-            .FindOperation(model, "GET /albums/{id}")
+            .FindOperation(model2, "GET /albums/{id}")
             .Operation.ShouldNotBeNull();
 
-        List<TypeDeclaration> closure = ApiLookup.TypeClosure(model, operation.ReferencedTypes);
+        List<TypeDeclaration> closure = ApiLookup.TypeClosure(model2, operation.ReferencedTypes);
 
         closure
             .Select(t => t.Name)

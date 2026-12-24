@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -12,18 +12,23 @@ namespace Catalyst.Tests.Services;
 public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer server)
     : IClassFixture<SourceResolverTests.SelfSignedHttpsServer>
 {
-    [Theory]
-    [InlineData("https://api.example.com/openapi.json", SourceType.Url)]
-    [InlineData("http://localhost/swagger.json", SourceType.Url)]
-    [InlineData("./swagger.json", SourceType.FilePath)]
-    [InlineData("C:\\temp\\spec.json", SourceType.FilePath)]
-    internal void DetermineSourceType_ClassifiesCorrectly(string source, SourceType expected)
-    {
-        SourceResolver.DetermineSourceType(source).ShouldBe(expected);
-    }
+    [Fact]
+    public void DetermineSourceType_ClassifiesCorrectly() =>
+        Cases.Each(
+            (string source, SourceType expected) =>
+            {
+                SourceResolver.DetermineSourceType(source).ShouldBe(expected);
+            },
+            [
+                ("https://api.example.com/openapi.json", SourceType.Url),
+                ("http://localhost/swagger.json", SourceType.Url),
+                ("./swagger.json", SourceType.FilePath),
+                ("C:\\temp\\spec.json", SourceType.FilePath),
+            ]
+        );
 
     [Fact]
-    public async Task Resolve_ReturnsError_ForMissingFile()
+    public async Task Resolve()
     {
         Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
             "./does-not-exist-12345.json",
@@ -32,11 +37,7 @@ public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer serve
 
         result.IsSuccess.ShouldBeFalse();
         string.IsNullOrWhiteSpace(result.ErrorMessage).ShouldBeFalse();
-    }
 
-    [Fact]
-    public async Task Resolve_ReturnsContent_ForExistingFile()
-    {
         string path = Path.Combine(Path.GetTempPath(), "catalyst-resolver-test.json");
         await File.WriteAllTextAsync(
             path,
@@ -46,36 +47,54 @@ public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer serve
 
         try
         {
-            Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
+            Result<SourceResolveResult> result2 = await SourceResolver.ResolveAsync(
                 path,
                 CancellationToken.None
             );
 
-            result.IsSuccess.ShouldBeTrue();
-            result.Value.ShouldNotBeNull().Type.ShouldBe(SourceType.FilePath);
-            result.Value.ShouldNotBeNull().Content.ShouldContain("hello", Case.Sensitive);
+            result2.IsSuccess.ShouldBeTrue();
+            result2.Value.ShouldNotBeNull().Type.ShouldBe(SourceType.FilePath);
+            result2.Value.ShouldNotBeNull().Content.ShouldContain("hello", Case.Sensitive);
         }
         finally
         {
             File.Delete(path);
         }
-    }
 
-    [Fact]
-    public async Task Resolve_RejectsSelfSignedCertificate_ByDefault()
-    {
-        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
+        Result<SourceResolveResult> result3 = await SourceResolver.ResolveAsync(
             $"https://127.0.0.1:{server.Port}/openapi.json",
             CancellationToken.None
         );
 
-        result.IsSuccess.ShouldBeFalse();
-        result.ErrorMessage.ShouldContain("Failed to fetch URL", Case.Sensitive);
-        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
+        result3.IsSuccess.ShouldBeFalse();
+        result3.ErrorMessage.ShouldContain("Failed to fetch URL", Case.Sensitive);
+        SourceResolver.ClassifyFailure(result3.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
+
+        using CancellationTokenSource cancellation = new();
+        HangingHandler handler = new(onRequest: cancellation.Cancel);
+
+        await Should.ThrowAsync<OperationCanceledException>(() =>
+            SourceResolver.ResolveAsync(
+                "http://example.test/openapi.json",
+                () => handler,
+                cancellation.Token
+            )
+        );
+        handler.Requests.ShouldBe(1);
+
+        StatusHandler handler2 = new(HttpStatusCode.OK);
+
+        await SourceResolver.ResolveAsync(
+            "http://example.test/openapi.json",
+            () => handler2,
+            CancellationToken.None
+        );
+
+        handler2.IsDisposed.ShouldBeTrue();
     }
 
     [Fact]
-    public async Task Resolve_AcceptsSelfSignedCertificate_WhenInsecure()
+    public async Task Resolve_InsecureTimeoutAndRefusedConnection()
     {
         Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
             $"https://127.0.0.1:{server.Port}/openapi.json",
@@ -85,6 +104,27 @@ public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer serve
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull().Content.ShouldBe(SelfSignedHttpsServer.Body);
+
+        Result<SourceResolveResult> result2 = await SourceResolver.ResolveAsync(
+            "http://example.test/openapi.json",
+            () => new HangingHandler(),
+            CancellationToken.None,
+            timeout: TimeSpan.FromMilliseconds(1)
+        );
+
+        result2.IsSuccess.ShouldBeFalse();
+        result2.ErrorMessage.ShouldStartWith("Request timed out after 0 seconds.", Case.Sensitive);
+        SourceResolver.ClassifyFailure(result2.ErrorMessage).ShouldBe(IssueCodes.SourceTimeout);
+
+        Result<SourceResolveResult> result3 = await SourceResolver.ResolveAsync(
+            "http://example.test/openapi.json",
+            () => new FailingHandler(new HttpRequestException("connection refused")),
+            CancellationToken.None
+        );
+
+        result3.IsSuccess.ShouldBeFalse();
+        result3.ErrorMessage.ShouldBe("Failed to fetch URL: connection refused");
+        SourceResolver.ClassifyFailure(result3.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
     }
 
     /// <summary>
@@ -246,52 +286,7 @@ public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer serve
     }
 
     [Fact]
-    public async Task Resolve_ReportsATimeout_WhenTheServerNeverAnswers()
-    {
-        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
-            "http://example.test/openapi.json",
-            () => new HangingHandler(),
-            CancellationToken.None,
-            timeout: TimeSpan.FromMilliseconds(1)
-        );
-
-        result.IsSuccess.ShouldBeFalse();
-        result.ErrorMessage.ShouldStartWith("Request timed out after 0 seconds.", Case.Sensitive);
-        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceTimeout);
-    }
-
-    [Fact]
-    public async Task Resolve_ThrowsCancelled_InsteadOfReportingATimeout_WhenTheCallerCancels()
-    {
-        using CancellationTokenSource cancellation = new();
-        HangingHandler handler = new(onRequest: cancellation.Cancel);
-
-        await Should.ThrowAsync<OperationCanceledException>(() =>
-            SourceResolver.ResolveAsync(
-                "http://example.test/openapi.json",
-                () => handler,
-                cancellation.Token
-            )
-        );
-        handler.Requests.ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task Resolve_ReportsAFetchFailure_WhenTheConnectionFails()
-    {
-        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
-            "http://example.test/openapi.json",
-            () => new FailingHandler(new HttpRequestException("connection refused")),
-            CancellationToken.None
-        );
-
-        result.IsSuccess.ShouldBeFalse();
-        result.ErrorMessage.ShouldBe("Failed to fetch URL: connection refused");
-        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
-    }
-
-    [Fact]
-    public async Task Resolve_ReportsAFetchFailure_WhenTheServerAnswers500()
+    public async Task Resolve_ClassifiesOtherFailures()
     {
         Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
             "http://example.test/openapi.json",
@@ -303,33 +298,22 @@ public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer serve
         result.ErrorMessage.ShouldContain("Failed to fetch URL", Case.Sensitive);
         result.ErrorMessage.ShouldContain("500", Case.Sensitive);
         SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceFetchFailed);
-    }
 
-    [Fact]
-    public async Task Resolve_ReportsAnUnexpectedFailure_WhenTheHandlerThrowsSomethingElse()
-    {
-        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
+        Result<SourceResolveResult> result2 = await SourceResolver.ResolveAsync(
             "http://example.test/openapi.json",
             () => new FailingHandler(new InvalidOperationException("boom")),
             CancellationToken.None
         );
 
-        result.IsSuccess.ShouldBeFalse();
-        result.ErrorMessage.ShouldBe("Unexpected error while fetching URL: boom");
-    }
+        result2.IsSuccess.ShouldBeFalse();
+        result2.ErrorMessage.ShouldBe("Unexpected error while fetching URL: boom");
 
-    [Fact]
-    public async Task Resolve_DisposesTheHandler_AfterTheFetch()
-    {
-        StatusHandler handler = new(HttpStatusCode.OK);
-
-        await SourceResolver.ResolveAsync(
-            "http://example.test/openapi.json",
-            () => handler,
+        Result<SourceResolveResult> result3 = await SourceResolver.ResolveAsync(
+            "./does-not-exist-67890.json",
             CancellationToken.None
         );
 
-        handler.IsDisposed.ShouldBeTrue();
+        SourceResolver.ClassifyFailure(result3.ErrorMessage).ShouldBe(IssueCodes.SourceNotFound);
     }
 
     /// <summary>Never answers: waits until the request is cancelled by the client timeout or the caller.</summary>
@@ -375,17 +359,6 @@ public class SourceResolverTests(SourceResolverTests.SelfSignedHttpsServer serve
             IsDisposed = true;
             base.Dispose(disposing);
         }
-    }
-
-    [Fact]
-    public async Task Resolve_ReportsFileNotFoundAsASourceNotFoundFailure()
-    {
-        Result<SourceResolveResult> result = await SourceResolver.ResolveAsync(
-            "./does-not-exist-67890.json",
-            CancellationToken.None
-        );
-
-        SourceResolver.ClassifyFailure(result.ErrorMessage).ShouldBe(IssueCodes.SourceNotFound);
     }
 
     [Fact]

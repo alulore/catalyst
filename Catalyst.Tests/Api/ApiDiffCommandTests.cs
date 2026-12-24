@@ -90,7 +90,7 @@ public class ApiDiffCommandTests
             .ToList();
 
     [Fact]
-    public async Task Diff_PrintsBreakingChangesFirst_AndASummary()
+    public async Task Diff()
     {
         string dir = CreateTempDirectory();
         try
@@ -112,12 +112,8 @@ public class ApiDiffCommandTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public async Task Diff_Says_NoChanges_ForIdenticalSpecs()
-    {
-        CommandRun run = Api(
+        CommandRun run2 = Api(
             "diff",
             "--base",
             TestPaths.SpecPath("petstore"),
@@ -125,22 +121,18 @@ public class ApiDiffCommandTests
             TestPaths.SpecPath("petstore")
         );
 
-        run.ExitCode.ShouldBe(0);
-        run.Output.Trim().ShouldBe("No changes.");
-    }
+        run2.ExitCode.ShouldBe(0);
+        run2.Output.Trim().ShouldBe("No changes.");
 
-    [Fact]
-    public async Task Diff_Json_HasTheEnvelopeChangesAndSummary()
-    {
-        string dir = CreateTempDirectory();
+        string dir2 = CreateTempDirectory();
         try
         {
-            (string oldPath, string newPath) = await WriteVersionsAsync(dir);
+            (string oldPath2, string newPath2) = await WriteVersionsAsync(dir2);
 
-            CommandRun run = Api("diff", "--base", oldPath, "--source", newPath, "--json");
-            JsonElement root = JsonElement.Parse(run.Output);
+            CommandRun run3 = Api("diff", "--base", oldPath2, "--source", newPath2, "--json");
+            JsonElement root = JsonElement.Parse(run3.Output);
 
-            run.Error.ShouldBe(string.Empty);
+            run3.Error.ShouldBe(string.Empty);
             root.GetProperty("command").GetString().ShouldBe("api diff");
             root.GetProperty("success").GetBoolean().ShouldBeTrue();
             root.GetProperty("summary").GetProperty("breaking").GetInt32().ShouldBe(1);
@@ -163,12 +155,12 @@ public class ApiDiffCommandTests
         }
         finally
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir2, recursive: true);
         }
     }
 
     [Fact]
-    public async Task Diff_FailOnBreaking_ChangesTheExitCodeOnly_WhenSomethingBreaks()
+    public async Task Diff_ExitCodes()
     {
         string dir = CreateTempDirectory();
         try
@@ -214,11 +206,7 @@ public class ApiDiffCommandTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public async Task Diff_RequiresABase_AsAUsageError()
-    {
         CommandRun run = Api("diff", "--source", TestPaths.SpecPath("minimal"));
 
         run.ExitCode.ShouldBe(2);

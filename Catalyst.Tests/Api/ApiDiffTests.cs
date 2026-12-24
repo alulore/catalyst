@@ -85,10 +85,10 @@ public class ApiDiffTests
     private const string Obj =
         """{ "type": "object", "required": ["a"], "properties": { "a": { "type": "string" }, "b": { "type": "string" } } }""";
 
-    public static IEnumerable<object[]> Rows()
+    private static Row[] Rows()
     {
         Action<JsonObject> none = _ => { };
-        Row[] rows =
+        return
         [
             new(
                 "operation removed",
@@ -299,8 +299,6 @@ public class ApiDiffTests
                 "breaking:TYPE_KIND_CHANGED"
             ),
         ];
-
-        return rows.Select(row => new object[] { row });
     }
 
     private static string LiteralProperty(string values) =>
@@ -329,22 +327,25 @@ public class ApiDiffTests
             .OrderBy(s => s, StringComparer.Ordinal)
             .ToArray();
 
-    [Theory]
-    [MemberData(nameof(Rows))]
-    public void Compare_ReportsExactlyTheChange(Row row)
-    {
-        JsonObject before = Spec();
-        row.Setup(before);
-        JsonObject after = (JsonObject)JsonNode.Parse(before.ToJsonString()).ShouldNotBeNull();
-        row.Change(after);
-
-        Describe(Diff(before, after))
-            .ShouldBe(row.Expected.OrderBy(s => s, StringComparer.Ordinal));
-    }
-
-    /// <summary>"/a/{id}" and "/a/{name}" are the same template to the comparison; each must still pair with itself.</summary>
     [Fact]
-    public void Compare_FindsNoChanges_WhenTwoPathsDifferOnlyInAParameterName()
+    public void Compare_ReportsExactlyTheChange() =>
+        Cases.Each(
+            (Row row) =>
+            {
+                JsonObject before = Spec();
+                row.Setup(before);
+                JsonObject after = (JsonObject)
+                    JsonNode.Parse(before.ToJsonString()).ShouldNotBeNull();
+                row.Change(after);
+
+                Describe(Diff(before, after))
+                    .ShouldBe(row.Expected.OrderBy(s => s, StringComparer.Ordinal));
+            },
+            Rows()
+        );
+
+    [Fact]
+    public void Compare()
     {
         ClientModel model = ModelOf(
             SpecLoader.Parse(
@@ -362,21 +363,12 @@ public class ApiDiffTests
 
         model.Operations.Count.ShouldBe(2);
         ApiDiff.Compare(model, model).ShouldBeEmpty();
-    }
 
-    [Fact]
-    public void Compare_FindsNoChanges_WhenASpecIsComparedWithItself()
-    {
         ClientModel petstore = ModelOf(SpecLoader.Load("petstore"));
 
         ApiDiff.Compare(petstore, petstore).ShouldBeEmpty();
         ApiDiff.Compare(ModelOf(SpecLoader.Load("petstore")), petstore).ShouldBeEmpty();
-    }
 
-    /// <summary>A removed operation, a new required query parameter, a removed parameter, a removed and a retyped property.</summary>
-    [Fact]
-    public void Compare_ReportsARealisticMultiChangeDiff_OnSpotify()
-    {
         JsonObject before = (JsonObject)
             JsonNode.Parse(File.ReadAllText(TestPaths.SpecPath("spotify"))).ShouldNotBeNull();
         JsonObject after = (JsonObject)JsonNode.Parse(before.ToJsonString()).ShouldNotBeNull();

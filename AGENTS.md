@@ -45,7 +45,7 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 - tools: `dotnet tool restore` (csharpier)
 - SDK: 11.0.100 (global.json, rollForward latestFeature)
 - Projects (2): Catalyst.Tests/Catalyst.Tests.csproj (test, net11.0), Catalyst.csproj (exe, net11.0)
-- Top-level folders (files): Catalyst.Tests/ (51), Commands/ (42), Common/ (33), assets/ (10), Properties/ (1), scripts/ (1), skills/ (1)
+- Top-level folders (files): Catalyst.Tests/ (52), Commands/ (42), Common/ (33), assets/ (10), Properties/ (1), scripts/ (1), skills/ (1)
 - Entry points: Program.cs
 
 ## Project overrides
@@ -53,4 +53,5 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 <!-- agentfile:overrides -->
 
 - While working, run one test class: `dotnet test --project Catalyst.Tests/Catalyst.Tests.csproj --filter-class "*.<Class>Tests"`. It fails when no class matches.
+- Keep the tests few and fast. One test covers one member: add a row or a check to it instead of a new test, and put rows in a table with `Cases.Each`, which reports every row that fails. Random checks use about 100 small cases each. A test that fails now and then is deleted or rewritten without the timing, not retried.
 <!-- /agentfile:overrides -->

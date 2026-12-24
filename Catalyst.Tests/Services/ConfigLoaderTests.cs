@@ -17,7 +17,7 @@ public class ConfigLoaderTests
     }
 
     [Fact]
-    public void Load_ReturnsNull_WhenNoConfigFilePresent()
+    public void Load()
     {
         string dir = Path.Combine(
             Path.GetTempPath(),
@@ -34,18 +34,14 @@ public class ConfigLoaderTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public void Load_ReadsSkipPaths_FromCatalystConfigJson()
-    {
-        string dir = Path.Combine(
+        string dir2 = Path.Combine(
             Path.GetTempPath(),
             "catalyst-config-tests",
             Guid.NewGuid().ToString()
         );
         WriteConfig(
-            dir,
+            dir2,
             "catalyst.config.json",
             new CatalystConfig
             {
@@ -58,19 +54,25 @@ public class ConfigLoaderTests
 
         try
         {
-            CatalystConfig? loaded = ConfigLoader.Load(dir);
+            CatalystConfig? loaded = ConfigLoader.Load(dir2);
 
             loaded.ShouldNotBeNull();
             loaded.Gen.OpenApi.SkipPaths.ShouldBe(["/api/auth/", "/internal/"]);
         }
         finally
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir2, recursive: true);
         }
+
+        CatalystConfig? loaded2 = ConfigLoader.Load(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures")
+        );
+
+        loaded2.ShouldNotBeNull().Gen.OpenApi.SkipPaths.ShouldBe(["/api/auth/", "/internal/"]);
     }
 
     [Fact]
-    public void Load_ReadsSkipPaths_FromHiddenConfigFile()
+    public void Load_FindsHiddenAndParentConfigs()
     {
         string dir = Path.Combine(
             Path.GetTempPath(),
@@ -97,11 +99,7 @@ public class ConfigLoaderTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public void Load_WalksUpToParentDirectory()
-    {
         string parent = Path.Combine(
             Path.GetTempPath(),
             "catalyst-config-tests",
@@ -122,25 +120,15 @@ public class ConfigLoaderTests
 
         try
         {
-            CatalystConfig? loaded = ConfigLoader.Load(child);
+            CatalystConfig? loaded2 = ConfigLoader.Load(child);
 
-            loaded.ShouldNotBeNull();
-            loaded.ShouldNotBeNull().Gen.OpenApi.SkipPaths.ShouldContain("/parent-only/");
+            loaded2.ShouldNotBeNull();
+            loaded2.ShouldNotBeNull().Gen.OpenApi.SkipPaths.ShouldContain("/parent-only/");
         }
         finally
         {
             Directory.Delete(parent, recursive: true);
         }
-    }
-
-    [Fact]
-    public void Load_ReadsFixtureConfigFile()
-    {
-        CatalystConfig? loaded = ConfigLoader.Load(
-            Path.Combine(AppContext.BaseDirectory, "Fixtures")
-        );
-
-        loaded.ShouldNotBeNull().Gen.OpenApi.SkipPaths.ShouldBe(["/api/auth/", "/internal/"]);
     }
 
     [Fact]
@@ -198,7 +186,7 @@ public class ConfigLoaderTests
     }
 
     [Fact]
-    public void LoadDetailed_ReportsConfigPathAndConfig()
+    public void LoadDetailed()
     {
         string dir = Path.Combine(
             Path.GetTempPath(),
@@ -219,55 +207,47 @@ public class ConfigLoaderTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public void LoadDetailed_ReportsNothing_WhenNoConfigExists()
-    {
-        string dir = Path.Combine(
+        string dir2 = Path.Combine(
             Path.GetTempPath(),
             "catalyst-config-tests",
             Guid.NewGuid().ToString()
         );
-        Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(dir2);
 
         try
         {
-            ConfigLoadResult result = ConfigLoader.LoadDetailed(dir);
+            ConfigLoadResult result2 = ConfigLoader.LoadDetailed(dir2);
 
-            result.Config.ShouldBeNull();
-            result.Path.ShouldBeNull();
-            result.Error.ShouldBeNull();
+            result2.Config.ShouldBeNull();
+            result2.Path.ShouldBeNull();
+            result2.Error.ShouldBeNull();
         }
         finally
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir2, recursive: true);
         }
-    }
 
-    [Fact]
-    public void LoadDetailed_ReportsThePathAndReason_ForInvalidJson()
-    {
-        string dir = Path.Combine(
+        string dir3 = Path.Combine(
             Path.GetTempPath(),
             "catalyst-config-tests",
             Guid.NewGuid().ToString()
         );
-        Directory.CreateDirectory(dir);
-        string path = Path.Combine(dir, "catalyst.config.json");
-        File.WriteAllText(path, "{ not json");
+        Directory.CreateDirectory(dir3);
+        string path2 = Path.Combine(dir3, "catalyst.config.json");
+        File.WriteAllText(path2, "{ not json");
 
         try
         {
-            ConfigLoadResult result = ConfigLoader.LoadDetailed(dir);
+            ConfigLoadResult result3 = ConfigLoader.LoadDetailed(dir3);
 
-            result.Config.ShouldBeNull();
-            result.Path.ShouldBe(path);
-            result.Error.ShouldNotBeNull();
+            result3.Config.ShouldBeNull();
+            result3.Path.ShouldBe(path2);
+            result3.Error.ShouldNotBeNull();
         }
         finally
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir3, recursive: true);
         }
     }
 }
