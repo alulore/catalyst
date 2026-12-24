@@ -1,7 +1,7 @@
 {
   "$schema": "./.agentfile/agentfile.schema.json",
   "kit": "agentfile",
-  "version": "0.35.0",
+  "version": "0.35.1",
   "skills": [
     "pull-request",
     "explicit-state",
@@ -9,9 +9,9 @@
     "fast-tests"
   ],
   "files": {
-    "AGENTS.md": "afb350d16cb5eb23e9efeb197f7cc38c9f3ecd9c28b40f8d8e4145ceca6bf60e",
+    "AGENTS.md": "8228204b22ca137873dcab57ccd0d402e80045a2d0eddc3486cc7192abb7f80a",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
-    ".agentfile/Agentfile.targets": "b470d42dbb08727faf2572b4e8e9c6377b48c4b451aaabf929408946e1ce1818",
+    ".agentfile/Agentfile.targets": "daa4bde24cdf8278a70224648ba618009295918bc6168004c7f905c6c3dbbbbf",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
     ".agentfile/agentfile.exe.globalconfig": "eb7ce572a0e62d0904109d2c85b76ebc692b6432332e7e510bf9f19b9367def8",
     ".agentfile/agentfile.globalconfig": "3d250506f365a0af0c9648552932d23ea5301573da2168c96ea240b221ffcecf",
