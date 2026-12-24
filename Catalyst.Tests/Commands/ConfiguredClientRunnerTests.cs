@@ -191,7 +191,7 @@ public class ConfiguredClientRunnerTests
     }
 
     [Fact]
-    public async Task RunAsync_ReportsAClientWithoutSource_AndStillGeneratesTheOthers()
+    public async Task RunAsync()
     {
         string dir = CreateTempDirectory();
         try
@@ -226,6 +226,33 @@ public class ConfiguredClientRunnerTests
         finally
         {
             Directory.Delete(dir, recursive: true);
+        }
+
+        string dir2 = CreateTempDirectory();
+        try
+        {
+            CatalystConfig config2 = ConfigWith(
+                new OpenApiClientConfig
+                {
+                    Name = "Api",
+                    Source = "missing.json",
+                    Output = "out",
+                }
+            );
+
+            List<ClientResult> outcomes2 = await ConfiguredClientRunner.RunAsync(
+                config2,
+                dir2,
+                CancellationToken.None
+            );
+
+            ClientResult outcome = outcomes2.ShouldHaveSingleItem();
+            outcome.Failed.ShouldBeTrue();
+            outcome.Error.ShouldNotBeNull().Message.ShouldContain("File not found", Case.Sensitive);
+        }
+        finally
+        {
+            Directory.Delete(dir2, recursive: true);
         }
     }
 
@@ -267,37 +294,6 @@ public class ConfiguredClientRunnerTests
             outcomes[1]
                 .Error.ShouldNotBeNull()
                 .Message.ShouldContain("name and an output", Case.Sensitive);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
-    }
-
-    [Fact]
-    public async Task RunAsync_ReportsAMissingSourceFile()
-    {
-        string dir = CreateTempDirectory();
-        try
-        {
-            CatalystConfig config = ConfigWith(
-                new OpenApiClientConfig
-                {
-                    Name = "Api",
-                    Source = "missing.json",
-                    Output = "out",
-                }
-            );
-
-            List<ClientResult> outcomes = await ConfiguredClientRunner.RunAsync(
-                config,
-                dir,
-                CancellationToken.None
-            );
-
-            ClientResult outcome = outcomes.ShouldHaveSingleItem();
-            outcome.Failed.ShouldBeTrue();
-            outcome.Error.ShouldNotBeNull().Message.ShouldContain("File not found", Case.Sensitive);
         }
         finally
         {
@@ -405,7 +401,7 @@ public class ConfiguredClientRunnerTests
     }
 
     [Fact]
-    public async Task RunAsync_ReportsUnchanged_WhenTheFileAlreadyHasTheGeneratedContent()
+    public async Task RunAsync_ReportsUnchangedFilesAndMalformedSpecs()
     {
         string dir = CreateTempDirectory();
         try
@@ -438,20 +434,16 @@ public class ConfiguredClientRunnerTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public async Task RunAsync_ReportsWhatIsWrongWithAMalformedSpec()
-    {
-        string dir = CreateTempDirectory();
+        string dir2 = CreateTempDirectory();
         try
         {
             await File.WriteAllTextAsync(
-                Path.Combine(dir, "broken.json"),
+                Path.Combine(dir2, "broken.json"),
                 "{ \"openapi\": ",
                 TestContext.Current.CancellationToken
             );
-            CatalystConfig config = ConfigWith(
+            CatalystConfig config2 = ConfigWith(
                 new OpenApiClientConfig
                 {
                     Name = "Api",
@@ -461,13 +453,13 @@ public class ConfiguredClientRunnerTests
             );
 
             ClientResult outcome = (
-                await ConfiguredClientRunner.RunAsync(config, dir, CancellationToken.None)
+                await ConfiguredClientRunner.RunAsync(config2, dir2, CancellationToken.None)
             ).ShouldHaveSingleItem();
 
             outcome.Failed.ShouldBeTrue();
             outcome.Error.ShouldNotBeNull().Code.ShouldBe(IssueCodes.ParseFailed);
             outcome.Name.ShouldBe("Api");
-            outcome.Source.ShouldBe(Path.Combine(dir, "broken.json"));
+            outcome.Source.ShouldBe(Path.Combine(dir2, "broken.json"));
             outcome.OutputPath.ShouldBeNull();
             string message = outcome.Error.ShouldNotBeNull().Message;
             message.ShouldStartWith("Failed to parse OpenAPI document:", Case.Sensitive);
@@ -475,7 +467,7 @@ public class ConfiguredClientRunnerTests
         }
         finally
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir2, recursive: true);
         }
     }
 

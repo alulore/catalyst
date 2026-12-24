@@ -19,7 +19,7 @@ public class ApiCommandTests
     }
 
     [Fact]
-    public void List_PrintsOneLinePerOperation_Filtered_AndSorted()
+    public void List()
     {
         CommandRun run = Api("list", "--source", EdgeCases, "--filter", "items id");
 
@@ -31,11 +31,7 @@ public class ApiCommandTests
         lines.Length.ShouldBe(2);
         lines[0].ShouldMatch(@"^GET\s+/items/\{id\}\s+client\.get\.itemsId\s+- Get an item");
         lines[1].ShouldMatch(@"^PUT\s+/items/\{id\}\s+client\.put\.itemsId$");
-    }
 
-    [Fact]
-    public void List_Json_HasTheEnvelopeAndOneEntryPerMatch()
-    {
         JsonElement root = ParseJson(
             Api("list", "--source", EdgeCases, "--method", "put", "--filter", "items", "--json")
         );
@@ -54,7 +50,7 @@ public class ApiCommandTests
     }
 
     [Fact]
-    public void Show_PrintsTheCallParametersBodyResponseAndTypes()
+    public void Show()
     {
         CommandRun run = Api("show", "PUT /items/{id}", "--source", EdgeCases);
 
@@ -72,22 +68,14 @@ public class ApiCommandTests
             run.Output.IndexOf("export interface Base", StringComparison.Ordinal)
             < run.Output.IndexOf("export type Derived", StringComparison.Ordinal)
         ).ShouldBeTrue();
-    }
 
-    [Fact]
-    public void Show_NoTypes_OmitsTheDeclarations_AndAcceptsAnUnquotedSelector()
-    {
-        CommandRun run = Api("show", "PUT", "/items/{id}", "--source", EdgeCases, "--no-types");
+        CommandRun run2 = Api("show", "PUT", "/items/{id}", "--source", EdgeCases, "--no-types");
 
-        run.ExitCode.ShouldBe(0);
-        run.Output.ShouldContain("Call:", Case.Sensitive);
-        run.Output.ShouldNotContain("Types:", Case.Sensitive);
-        run.Output.ShouldNotContain("export ", Case.Sensitive);
-    }
+        run2.ExitCode.ShouldBe(0);
+        run2.Output.ShouldContain("Call:", Case.Sensitive);
+        run2.Output.ShouldNotContain("Types:", Case.Sensitive);
+        run2.Output.ShouldNotContain("export ", Case.Sensitive);
 
-    [Fact]
-    public void Show_Json_CarriesTheOperationAndItsTypes()
-    {
         JsonElement root = ParseJson(
             Api("show", "client.put.itemsId", "--source", EdgeCases, "--json")
         );
@@ -102,22 +90,19 @@ public class ApiCommandTests
             .EnumerateArray()
             .Select(t => t.GetProperty("name").GetString())
             .ShouldBe(["Base", "Derived"]);
-    }
 
-    [Fact]
-    public void Show_ReportsNotFound_WithSuggestions_AndExitCodeOne()
-    {
         CommandRun text = Api("show", "get.serch", "--source", EdgeCases);
-        JsonElement root = ParseJson(Api("show", "get.serch", "--source", EdgeCases, "--json"));
+        JsonElement root2 = ParseJson(Api("show", "get.serch", "--source", EdgeCases, "--json"));
 
         text.ExitCode.ShouldBe(1);
         text.Error.ShouldContain("No operation matches", Case.Sensitive);
         text.Error.ShouldContain("client.get.search", Case.Sensitive);
         text.Output.ShouldBe(string.Empty);
-        root.GetProperty("success").GetBoolean().ShouldBeFalse();
-        root.GetProperty("exitCode").GetInt32().ShouldBe(1);
-        root.GetProperty("error").GetProperty("code").GetString().ShouldBe("OPERATION_NOT_FOUND");
-        root.GetProperty("suggestions")[0]
+        root2.GetProperty("success").GetBoolean().ShouldBeFalse();
+        root2.GetProperty("exitCode").GetInt32().ShouldBe(1);
+        root2.GetProperty("error").GetProperty("code").GetString().ShouldBe("OPERATION_NOT_FOUND");
+        root2
+            .GetProperty("suggestions")[0]
             .GetString()
             .ShouldNotBeNull()
             .ShouldContain("client.get.search", Case.Sensitive);

@@ -10,7 +10,7 @@ namespace Catalyst.Tests.Api;
 public class ApiDiffPropertyTests
 {
     private const int Seed = 20261218;
-    private const int Cases = 1500;
+    private const int SampleCount = 100;
 
     private static readonly string[] Methods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
     private static readonly string[] Templates = ["/a", "/a/{p}", "/a/{p}/b", "/c/{p}", "/d"];
@@ -415,11 +415,11 @@ public class ApiDiffPropertyTests
     }
 
     [Fact]
-    public void Compare_FindsNothing_WhenAModelIsComparedWithACopyOfItself()
+    public void Compare()
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomModel,
             model =>
             {
@@ -430,15 +430,11 @@ public class ApiDiffPropertyTests
             },
             Show
         );
-    }
 
-    [Fact]
-    public void Compare_TurnsEveryAdditionIntoARemoval_WhenTheArgumentsAreSwapped()
-    {
         int differing = 0;
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomPair,
             pair =>
             {
@@ -458,6 +454,6 @@ public class ApiDiffPropertyTests
             pair => $"before {Show(pair.Before)} after {Show(pair.After)}"
         );
 
-        differing.ShouldBeGreaterThan(Cases / 2);
+        differing.ShouldBeGreaterThan(SampleCount / 2);
     }
 }

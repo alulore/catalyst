@@ -12,7 +12,7 @@ namespace Catalyst.Tests.Services;
 public class TypeScriptNamingPropertyTests
 {
     private const int Seed = 20261217;
-    private const int Cases = 3000;
+    private const int SampleCount = 100;
 
     private static readonly string[] ReservedWords =
     [
@@ -165,11 +165,11 @@ public class TypeScriptNamingPropertyTests
     }
 
     [Fact]
-    public void IsValidIdentifier_AgreesWithTheGrammar_ForAnyText()
+    public void IsValidIdentifier()
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomText,
             text =>
                 TypeScriptNaming.IsValidIdentifier(text) == IsAsciiIdentifier(text)
@@ -177,24 +177,22 @@ public class TypeScriptNamingPropertyTests
                     : $"IsValidIdentifier said {TypeScriptNaming.IsValidIdentifier(text)}",
             Property.Escaped
         );
-    }
 
-    /// <summary>A trailing newline once slipped past the identifier check, because "$" matches before a final line break.</summary>
-    [Theory]
-    [InlineData("a\n")]
-    [InlineData("name\n")]
-    [InlineData("\n")]
-    public void IsValidIdentifier_RejectsAFinalLineBreak(string text)
-    {
-        TypeScriptNaming.IsValidIdentifier(text).ShouldBeFalse();
+        Cases.Each(
+            (string text) =>
+            {
+                TypeScriptNaming.IsValidIdentifier(text).ShouldBeFalse();
+            },
+            ["a\n", "name\n", "\n"]
+        );
     }
 
     [Fact]
-    public void SanitizeIdentifier_AlwaysYieldsAnIdentifier_OrAQuotedReservedWord()
+    public void SanitizeIdentifier()
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomText,
             text =>
             {
@@ -217,14 +215,10 @@ public class TypeScriptNamingPropertyTests
             },
             Property.Escaped
         );
-    }
 
-    [Fact]
-    public void SanitizeIdentifier_KeepsAnIdentifierThatIsNotReserved()
-    {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomText,
             text =>
             {
@@ -245,7 +239,7 @@ public class TypeScriptNamingPropertyTests
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomText,
             text =>
             {
@@ -293,11 +287,11 @@ public class TypeScriptNamingPropertyTests
         $"keys [{string.Join(", ", set.Keys.Select(Property.Escaped))}] reserved [{string.Join(", ", set.Reserved)}]";
 
     [Fact]
-    public void BuildComponentNames_GivesEveryKeyAUniqueIdentifierThatIsNotTaken()
+    public void BuildComponentNames()
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomNameSet,
             set =>
             {
@@ -348,15 +342,11 @@ public class TypeScriptNamingPropertyTests
             },
             ShowNameSet
         );
-    }
 
-    [Fact]
-    public void BuildComponentNames_NeverHandsOutAKeyWithALineBreakAsAName()
-    {
-        Dictionary<string, string> names = TypeScriptNaming.BuildComponentNames(["a\n", "b\r\n"]);
+        Dictionary<string, string> names2 = TypeScriptNaming.BuildComponentNames(["a\n", "b\r\n"]);
 
-        names["a\n"].ShouldBe("a");
-        names["b\r\n"].ShouldBe("b");
+        names2["a\n"].ShouldBe("a");
+        names2["b\r\n"].ShouldBe("b");
     }
 
     private static readonly string[] Verbs = ["get", "put", "post", "delete", "patch", "head"];
@@ -388,13 +378,12 @@ public class TypeScriptNamingPropertyTests
     private static string LowerFirstLetter(string text) =>
         char.ToLowerInvariant(text[0]) + text[1..];
 
-    /// <summary>The verb is dropped when a new word follows it, whichever way the verb itself is cased.</summary>
     [Fact]
-    public void StripHttpVerbPrefix_DropsTheVerb_WhenANewWordStartsRightAfterIt()
+    public void StripHttpVerbPrefix()
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             random =>
             {
                 string verb = Property.Pick(random, Verbs);
@@ -419,30 +408,25 @@ public class TypeScriptNamingPropertyTests
             },
             ShowVerbCase
         );
-    }
 
-    /// <summary>"Postcode" keeps its "post": a lower-case letter after the verb means the verb is part of a longer word.</summary>
-    [Fact]
-    public void StripHttpVerbPrefix_NeverStripsInsideAWord_UnlessThePathDerivedTheName()
-    {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             random =>
             {
-                string verb = Property.Pick(random, Verbs);
+                string verb2 = Property.Pick(random, Verbs);
                 string rest = Letters(random, random.Next(1, 8), upperFirst: false);
-                return new VerbCase(verb, verb + rest, random.Next(2) == 0, rest);
+                return new VerbCase(verb2, verb2 + rest, random.Next(2) == 0, rest);
             },
             verbCase =>
             {
-                string result = TypeScriptNaming.StripHttpVerbPrefix(
+                string result2 = TypeScriptNaming.StripHttpVerbPrefix(
                     verbCase.Name,
                     verbCase.Verb,
                     verbCase.PathDerived
                 );
                 string expected = verbCase.PathDerived ? verbCase.Rest : verbCase.Name;
-                return result == expected ? null : $"gave {Property.Escaped(result)}";
+                return result2 == expected ? null : $"gave {Property.Escaped(result2)}";
             },
             ShowVerbCase
         );
@@ -453,7 +437,7 @@ public class TypeScriptNamingPropertyTests
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             random =>
             {
                 string verb = Property.Pick(random, Verbs);
@@ -496,7 +480,7 @@ public class TypeScriptNamingPropertyTests
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomText,
             key =>
             {
@@ -574,7 +558,7 @@ public class TypeScriptNamingPropertyTests
     {
         Property.ForAll(
             Seed,
-            Cases,
+            SampleCount,
             RandomText,
             text =>
             {

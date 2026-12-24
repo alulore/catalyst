@@ -148,7 +148,7 @@ public class JsonEnvelopeTests
         CommandHarness.Run(["gen", "openapi", .. arguments, "--json"]);
 
     [Fact]
-    public void Validate_HasTheSpecAndDiagnostics_AndNoResults()
+    public void Validate()
     {
         CommandRun run = GenOpenApiRun("--source", TestPaths.SpecPath("minimal"));
 
@@ -157,17 +157,13 @@ public class JsonEnvelopeTests
         document["spec"].ShouldNotBeNull();
         document["diagnostics"].ShouldNotBeNull();
         document["results"].ShouldNotBeNull().AsArray().ShouldBeEmpty();
-    }
 
-    [Fact]
-    public void Validate_OfASpecWithErrors_ReportsDiagnosticsAndSpecInvalid()
-    {
-        CommandRun run = GenOpenApiRun("--source", TestPaths.FixturePath("openapi-invalid.json"));
+        CommandRun run2 = GenOpenApiRun("--source", TestPaths.FixturePath("openapi-invalid.json"));
 
-        AssertGenOpenApi(run, "validate", 1);
-        JsonNode document = Document(run);
-        document["diagnostics"].ShouldNotBeNull().AsArray().ShouldNotBeEmpty();
-        document["error"]
+        AssertGenOpenApi(run2, "validate", 1);
+        JsonNode document2 = Document(run2);
+        document2["diagnostics"].ShouldNotBeNull().AsArray().ShouldNotBeEmpty();
+        document2["error"]
             .ShouldNotBeNull()["code"]
             .ShouldNotBeNull()
             .GetValue<string>()

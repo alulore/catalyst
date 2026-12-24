@@ -42,9 +42,9 @@ public class OpenApiCommandTests
         public override string ToString() => Name;
     }
 
-    public static IEnumerable<object[]> SkipPathsRows()
+    private static SkipPathsRow[] SkipPathsRows()
     {
-        SkipPathsRow[] rows =
+        return
         [
             new("the CLI wins over the config", ["/cli/"], ["/cfg/"], ["/cli/"]),
             new("the config applies when the CLI gives none", null, ["/cfg/"], ["/cfg/"]),
@@ -52,17 +52,19 @@ public class OpenApiCommandTests
             new("a comma separated CLI value is split", ["/a/, /b/"], null, ["/a/", "/b/"]),
             new("a repeated CLI option adds up", ["/a/", "/b/"], null, ["/a/", "/b/"]),
         ];
-        return rows.Select(row => new object[] { row });
     }
 
-    [Theory]
-    [MemberData(nameof(SkipPathsRows))]
-    public void ResolveSkipPaths_TakesTheCliFirst_ThenTheConfig(SkipPathsRow row)
-    {
-        CatalystConfig? config = ConfigOrNone(row.Config);
+    [Fact]
+    public void ResolveSkipPaths_TakesTheCliFirst_ThenTheConfig() =>
+        Cases.Each(
+            (SkipPathsRow row) =>
+            {
+                CatalystConfig? config = ConfigOrNone(row.Config);
 
-        OpenApiCommand.ResolveSkipPaths(row.Cli, config).ShouldBe(row.Expected);
-    }
+                OpenApiCommand.ResolveSkipPaths(row.Cli, config).ShouldBe(row.Expected);
+            },
+            SkipPathsRows()
+        );
 
     public sealed record OutputPathRow(
         string Name,
@@ -74,10 +76,10 @@ public class OpenApiCommandTests
         public override string ToString() => Name;
     }
 
-    public static IEnumerable<object[]> OutputPathRows()
+    private static OutputPathRow[] OutputPathRows()
     {
         char separator = Path.DirectorySeparatorChar;
-        OutputPathRow[] rows =
+        return
         [
             new(
                 "a trailing separator makes it a folder named after the class",
@@ -112,15 +114,17 @@ public class OpenApiCommandTests
                 Path.Combine("src", "clients", "Api.ts")
             ),
         ];
-        return rows.Select(row => new object[] { row });
     }
 
-    [Theory]
-    [MemberData(nameof(OutputPathRows))]
-    public void ResolveOutputPath_NamesTheFileTheClientIsWrittenTo(OutputPathRow row)
-    {
-        OpenApiCommand.ResolveOutputPath(row.Output, row.ClassName).ShouldBe(row.Expected);
-    }
+    [Fact]
+    public void ResolveOutputPath_NamesTheFileTheClientIsWrittenTo() =>
+        Cases.Each(
+            (OutputPathRow row) =>
+            {
+                OpenApiCommand.ResolveOutputPath(row.Output, row.ClassName).ShouldBe(row.Expected);
+            },
+            OutputPathRows()
+        );
 
     public sealed record SettingsRow(
         string Name,
@@ -148,9 +152,9 @@ public class OpenApiCommandTests
             };
     }
 
-    public static IEnumerable<object[]> SettingsRows()
+    private static SettingsRow[] SettingsRows()
     {
-        SettingsRow[] rows =
+        return
         [
             new("no source is fine for configured generation", true, null),
             new(
@@ -187,22 +191,18 @@ public class OpenApiCommandTests
             ),
             new("a source alone has no language", true, null, Source: "spec.json"),
         ];
-        return rows.Select(row => new object[] { row });
     }
 
-    [Theory]
-    [MemberData(nameof(SettingsRows))]
-    public void Validate_AcceptsOnlyCombinationsThatMakeSense(SettingsRow row)
-    {
-        row.ToSettings().Validate().Successful.ShouldBe(row.IsValid);
-    }
-
-    [Theory]
-    [MemberData(nameof(SettingsRows))]
-    public void EffectiveLanguage_IsTypeScript_WhenALanguageOrAnOutputIsGiven(SettingsRow row)
-    {
-        row.ToSettings().EffectiveLanguage.ShouldBe(row.ExpectedLanguage);
-    }
+    [Fact]
+    public void Settings_AcceptOnlyCombinationsThatMakeSense_AndPickTheLanguage() =>
+        Cases.Each(
+            (SettingsRow row) =>
+            {
+                row.ToSettings().Validate().Successful.ShouldBe(row.IsValid);
+                row.ToSettings().EffectiveLanguage.ShouldBe(row.ExpectedLanguage);
+            },
+            SettingsRows()
+        );
 
     [Fact]
     public void ResolveOutputPath_TreatsExistingDirectoryAsDirectory()
@@ -221,9 +221,8 @@ public class OpenApiCommandTests
         }
     }
 
-    /// <summary>"[1]" is a Spectre style tag in markup; the error must be printed as text, not parsed.</summary>
     [Fact]
-    public void Run_ReportsMissingSourceFile_ToStderr_EvenWhenItsNameLooksLikeMarkup()
+    public void Run()
     {
         string source = Path.Combine(Path.GetTempPath(), "catalyst-missing", "api[1].json");
 
@@ -233,41 +232,32 @@ public class OpenApiCommandTests
         run.Error.ShouldContain("File not found", Case.Sensitive);
         run.Error.ShouldContain("api[1].json", Case.Sensitive);
         run.Output.ShouldNotContain("File not found", Case.Sensitive);
-    }
 
-    [Fact]
-    public void Run_ReportsWhatIsWrongWithAMalformedSpec()
-    {
         string dir = CreateTempDirectory();
         try
         {
             string spec = Path.Combine(dir, "broken.json");
             File.WriteAllText(spec, "{ \"openapi\": \"3.0.1\", \"info\": ");
 
-            CommandRun run = RunCommand("--source", spec);
+            CommandRun run2 = RunCommand("--source", spec);
 
-            run.ExitCode.ShouldBe(1);
-            run.Error.ShouldContain("Failed to parse OpenAPI document", Case.Sensitive);
-            run.Error.ShouldNotContain("empty result", Case.Sensitive);
+            run2.ExitCode.ShouldBe(1);
+            run2.Error.ShouldContain("Failed to parse OpenAPI document", Case.Sensitive);
+            run2.Error.ShouldNotContain("empty result", Case.Sensitive);
         }
         finally
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    /// <summary>An identical regeneration must not rewrite the file (no timestamp churn).</summary>
-    [Fact]
-    public void Run_GeneratesTypeScript_WhenOnlyOutputIsGiven_AndLeavesUnchangedFilesAlone()
-    {
-        string dir = CreateTempDirectory();
+        string dir2 = CreateTempDirectory();
         try
         {
-            string spec = Path.Combine(dir, "spec.json");
-            string output = Path.Combine(dir, "out", "api.ts");
-            File.Copy(TestPaths.SpecPath("minimal"), spec);
+            string spec2 = Path.Combine(dir2, "spec.json");
+            string output = Path.Combine(dir2, "out", "api.ts");
+            File.Copy(TestPaths.SpecPath("minimal"), spec2);
 
-            CommandRun first = RunCommand("--source", spec, "--output", output);
+            CommandRun first = RunCommand("--source", spec2, "--output", output);
 
             first.ExitCode.ShouldBe(0);
             first.Output.ShouldContain("TypeScript generated", Case.Sensitive);
@@ -276,7 +266,7 @@ public class OpenApiCommandTests
             DateTime old = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             File.SetLastWriteTimeUtc(output, old);
 
-            CommandRun second = RunCommand("--source", spec, "--output", output);
+            CommandRun second = RunCommand("--source", spec2, "--output", output);
 
             second.ExitCode.ShouldBe(0);
             second.Output.ShouldContain("Unchanged since the last generation", Case.Sensitive);
@@ -284,18 +274,12 @@ public class OpenApiCommandTests
         }
         finally
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir2, recursive: true);
         }
     }
 
-    /// <summary>
-    /// The Syncfully Workbench finds the generated file with this exact pattern (electron/main/catalyst.ts).
-    /// The line must match, and carry nothing but the path, whether or not the file was rewritten.
-    /// JavaScript ends a line at CR for $, .NET does not: compare with LF line ends.
-    /// Longer than 200 characters (but under Windows MAX_PATH) and written with mixed separators: the line must not wrap, and the path must come back normalised. Segments are added until the full path passes 200 characters, whatever the length of the temp directory.
-    /// </summary>
     [Fact]
-    public void Run_SuccessLine_MatchesTheWorkbenchContract_WhenWrittenAndWhenUnchanged()
+    public void Run_OutputLines()
     {
         Regex workbench = new(
             @"^[ \t]*TypeScript generated:[ \t]*(?<path>.+?)[ \t]*$",
@@ -333,6 +317,29 @@ public class OpenApiCommandTests
         finally
         {
             Directory.Delete(dir, recursive: true);
+        }
+
+        string dir2 = CreateTempDirectory();
+        try
+        {
+            string spec2 = Path.Combine(dir2, "spec.json");
+            File.Copy(TestPaths.SpecPath("edge-cases"), spec2);
+
+            CommandRun run = RunCommand(
+                "--source",
+                spec2,
+                "--output",
+                Path.Combine(dir2, "api.ts")
+            );
+
+            run.ExitCode.ShouldBe(0);
+            run.Output.ShouldContain("TypeScript generated", Case.Sensitive);
+            run.Output.ShouldNotContain("Warning:", Case.Sensitive);
+            run.Error.ShouldContain("Warning:", Case.Sensitive);
+        }
+        finally
+        {
+            Directory.Delete(dir2, recursive: true);
         }
     }
 
@@ -388,28 +395,6 @@ public class OpenApiCommandTests
     }
 
     [Fact]
-    public void Run_SendsWarningsToStderr_AndResultsToStdout()
-    {
-        string dir = CreateTempDirectory();
-        try
-        {
-            string spec = Path.Combine(dir, "spec.json");
-            File.Copy(TestPaths.SpecPath("edge-cases"), spec);
-
-            CommandRun run = RunCommand("--source", spec, "--output", Path.Combine(dir, "api.ts"));
-
-            run.ExitCode.ShouldBe(0);
-            run.Output.ShouldContain("TypeScript generated", Case.Sensitive);
-            run.Output.ShouldNotContain("Warning:", Case.Sensitive);
-            run.Error.ShouldContain("Warning:", Case.Sensitive);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
-    }
-
-    [Fact]
     public async Task RunAsync_ReportsCancelled_WithExitCode130_NotATimeout()
     {
         using CancellationTokenSource cancellation = new();
@@ -428,7 +413,7 @@ public class OpenApiCommandTests
     }
 
     [Fact]
-    public void Check_RejectsValidationOnlyMode()
+    public void Check_Works()
     {
         new OpenApiCommand.Settings { Source = "spec.json", Check = true }
             .Validate()
@@ -444,11 +429,7 @@ public class OpenApiCommandTests
         new OpenApiCommand.Settings { Check = true }
             .Validate()
             .Successful.ShouldBeTrue();
-    }
 
-    [Fact]
-    public void Check_ExitsZero_WhenTheFileIsUpToDate()
-    {
         string dir = CreateTempDirectory();
         try
         {
@@ -468,31 +449,27 @@ public class OpenApiCommandTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public void Check_ExitsOne_AndLeavesAStaleFileUntouched()
-    {
-        string dir = CreateTempDirectory();
+        string dir2 = CreateTempDirectory();
         try
         {
-            string spec = Path.Combine(dir, "spec.json");
-            string output = Path.Combine(dir, "api.ts");
-            File.Copy(TestPaths.SpecPath("minimal"), spec);
-            File.WriteAllText(output, "// hand edited");
+            string spec2 = Path.Combine(dir2, "spec.json");
+            string output2 = Path.Combine(dir2, "api.ts");
+            File.Copy(TestPaths.SpecPath("minimal"), spec2);
+            File.WriteAllText(output2, "// hand edited");
             DateTime old = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-            File.SetLastWriteTimeUtc(output, old);
+            File.SetLastWriteTimeUtc(output2, old);
 
-            CommandRun run = RunCommand("--source", spec, "--output", output, "--check");
+            CommandRun run2 = RunCommand("--source", spec2, "--output", output2, "--check");
 
-            run.ExitCode.ShouldBe(1);
-            run.Output.ShouldContain("Out of date: " + output, Case.Sensitive);
-            File.ReadAllText(output).ShouldBe("// hand edited");
-            File.GetLastWriteTimeUtc(output).ShouldBe(old);
+            run2.ExitCode.ShouldBe(1);
+            run2.Output.ShouldContain("Out of date: " + output2, Case.Sensitive);
+            File.ReadAllText(output2).ShouldBe("// hand edited");
+            File.GetLastWriteTimeUtc(output2).ShouldBe(old);
         }
         finally
         {
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir2, recursive: true);
         }
     }
 
@@ -518,9 +495,8 @@ public class OpenApiCommandTests
         }
     }
 
-    /// <summary>Parsing with unmapped members disallowed means the README shape and the output cannot drift apart silently.</summary>
     [Fact]
-    public void Json_Validate_DescribesTheSpec_InTheDocumentedShape()
+    public void Json_Works()
     {
         CommandRun run = RunCommand("--source", TestPaths.SpecPath("minimal"), "--json");
 
@@ -546,11 +522,7 @@ public class OpenApiCommandTests
             && o.OperationId == null
         );
         (report.Diagnostics.ShouldNotBeNull()).ShouldBeEmpty();
-    }
 
-    [Fact]
-    public void Json_Generate_ReportsStatusWarningsAndTheNormalisedPath()
-    {
         string dir = CreateTempDirectory();
         try
         {
@@ -581,10 +553,20 @@ public class OpenApiCommandTests
         {
             Directory.Delete(dir, recursive: true);
         }
+
+        string source = Path.Combine(Path.GetTempPath(), "catalyst-missing", "api[1].json");
+
+        CommandRun run2 = RunCommand("--source", source, "--json");
+        JsonReport report2 = ParseReport(run2);
+
+        run2.ExitCode.ShouldBe(1);
+        report2.Success.ShouldBeFalse();
+        report2.Error.ShouldNotBeNull().Code.ShouldBe("SOURCE_NOT_FOUND");
+        report2.Error.Message.ShouldContain("api[1].json", Case.Sensitive);
     }
 
     [Fact]
-    public void Json_Check_ReportsStaleAndExitCodeOne()
+    public void Json_ReportsStaleFailedAndUsageErrors()
     {
         string dir = CreateTempDirectory();
         try
@@ -608,18 +590,14 @@ public class OpenApiCommandTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
 
-    [Fact]
-    public void Json_Configured_ReportsEveryClient_AndCodesForTheFailedOne()
-    {
-        string dir = CreateTempDirectory();
+        string dir2 = CreateTempDirectory();
         string previous = Directory.GetCurrentDirectory();
         try
         {
-            File.Copy(TestPaths.SpecPath("minimal"), Path.Combine(dir, "spec.json"));
+            File.Copy(TestPaths.SpecPath("minimal"), Path.Combine(dir2, "spec.json"));
             File.WriteAllText(
-                Path.Combine(dir, "catalyst.config.json"),
+                Path.Combine(dir2, "catalyst.config.json"),
                 """
                 { "gen": { "openapi": { "clients": [
                   { "name": "Works", "source": "spec.json", "output": "out" },
@@ -628,51 +606,33 @@ public class OpenApiCommandTests
                 ] } } }
                 """
             );
-            Directory.SetCurrentDirectory(dir);
+            Directory.SetCurrentDirectory(dir2);
 
-            CommandRun run = RunCommand("--json");
-            JsonReport report = ParseReport(run);
+            CommandRun run2 = RunCommand("--json");
+            JsonReport report2 = ParseReport(run2);
 
-            run.ExitCode.ShouldBe(1);
-            report.Mode.ShouldBe("generate");
-            report.Success.ShouldBeFalse();
-            report.Results.Select(r => r.Status).ShouldBe(["written", "failed", "failed"]);
-            report.Results[0].OutputPath.ShouldBe(Path.Combine(dir, "out", "Works.ts"));
-            report.Results[1].Error.ShouldNotBeNull().Code.ShouldBe("CLIENT_INVALID");
-            report.Results[2].Error.ShouldNotBeNull().Code.ShouldBe("SOURCE_NOT_FOUND");
-            report.Error.ShouldBeNull();
+            run2.ExitCode.ShouldBe(1);
+            report2.Mode.ShouldBe("generate");
+            report2.Success.ShouldBeFalse();
+            report2.Results.Select(r => r.Status).ShouldBe(["written", "failed", "failed"]);
+            report2.Results[0].OutputPath.ShouldBe(Path.Combine(dir2, "out", "Works.ts"));
+            report2.Results[1].Error.ShouldNotBeNull().Code.ShouldBe("CLIENT_INVALID");
+            report2.Results[2].Error.ShouldNotBeNull().Code.ShouldBe("SOURCE_NOT_FOUND");
+            report2.Error.ShouldBeNull();
         }
         finally
         {
             Directory.SetCurrentDirectory(previous);
-            Directory.Delete(dir, recursive: true);
+            Directory.Delete(dir2, recursive: true);
         }
-    }
 
-    [Fact]
-    public void Json_ReportsErrorsAsCodes_WithNothingOnStderr()
-    {
-        string source = Path.Combine(Path.GetTempPath(), "catalyst-missing", "api[1].json");
+        CommandRun run3 = RunCommand("--output", "api.ts", "--json");
+        JsonReport report3 = ParseReport(run3);
 
-        CommandRun run = RunCommand("--source", source, "--json");
-        JsonReport report = ParseReport(run);
-
-        run.ExitCode.ShouldBe(1);
-        report.Success.ShouldBeFalse();
-        report.Error.ShouldNotBeNull().Code.ShouldBe("SOURCE_NOT_FOUND");
-        report.Error.Message.ShouldContain("api[1].json", Case.Sensitive);
-    }
-
-    [Fact]
-    public void Json_ReportsUsageErrors_WithExitCodeTwo()
-    {
-        CommandRun run = RunCommand("--output", "api.ts", "--json");
-        JsonReport report = ParseReport(run);
-
-        run.ExitCode.ShouldBe(2);
-        report.Error.ShouldNotBeNull().Code.ShouldBe("USAGE");
-        report.ExitCode.ShouldBe(2);
-        report.Success.ShouldBeFalse();
+        run3.ExitCode.ShouldBe(2);
+        report3.Error.ShouldNotBeNull().Code.ShouldBe("USAGE");
+        report3.ExitCode.ShouldBe(2);
+        report3.Success.ShouldBeFalse();
     }
 
     /// <summary>Spectre's parser rejects this before the command runs; --json still gets its document.</summary>

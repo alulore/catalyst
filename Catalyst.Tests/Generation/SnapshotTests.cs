@@ -10,18 +10,18 @@ namespace Catalyst.Tests.Generation;
 /// </summary>
 public class SnapshotTests
 {
-    public static IEnumerable<object[]> Specs() =>
-        TestPaths.SnapshotSpecs.Select(name => new object[] { name });
-
     /// <summary>Write to the source tree: the copy in the build output is overwritten on the next build.</summary>
-    [Theory]
-    [MemberData(nameof(Specs))]
-    public void Generate_MatchesSnapshot(string name)
-    {
-        string code = SpecLoader.CreateGenerator(SpecLoader.Load(name)).Generate();
+    [Fact]
+    public void Generate_MatchesSnapshot() =>
+        Cases.Each(
+            (string name) =>
+            {
+                string code = SpecLoader.CreateGenerator(SpecLoader.Load(name)).Generate();
 
-        AssertMatchesSnapshotOrUpdateIt(name, code);
-    }
+                AssertMatchesSnapshotOrUpdateIt(name, code);
+            },
+            TestPaths.SnapshotSpecs
+        );
 
     private static void AssertMatchesSnapshotOrUpdateIt(string name, string code)
     {

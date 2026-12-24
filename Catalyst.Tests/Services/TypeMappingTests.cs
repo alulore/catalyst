@@ -30,139 +30,131 @@ public class TypeMappingTests
             );
     }
 
-    [Theory]
-    [InlineData("""{ "type": "string" }""", "string")]
-    [InlineData("""{ "type": "string", "format": "date-time" }""", "string")]
-    [InlineData("""{ "type": "integer" }""", "number")]
-    [InlineData("""{ "type": "number" }""", "number")]
-    [InlineData("""{ "type": "boolean" }""", "boolean")]
-    [InlineData("""{ "type": "null" }""", "null")]
-    [InlineData("""{}""", "any")]
-    [InlineData("""{ "$ref": "#/components/schemas/Pet" }""", "Pet")]
-    [InlineData("""{ "type": "array", "items": { "type": "string" } }""", "string[]")]
-    [InlineData("""{ "type": "array" }""", "any[]")]
-    [InlineData(
-        """{ "type": "array", "items": { "$ref": "#/components/schemas/Pet" } }""",
-        "Pet[]"
-    )]
-    [InlineData(
-        """{ "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } }""",
-        "(string | number)[]"
-    )]
-    [InlineData("""{ "type": "object" }""", "Record<string, unknown>")]
-    [InlineData(
-        """{ "type": "object", "additionalProperties": { "type": "string" } }""",
-        "Record<string, string>"
-    )]
-    [InlineData("""{ "additionalProperties": { "type": "integer" } }""", "Record<string, number>")]
-    [InlineData(
-        """{ "type": "object", "additionalProperties": { "type": "object", "properties": { "a": { "type": "string" } } } }""",
-        "Record<string, { a?: string }>"
-    )]
-    [InlineData(
-        """{ "type": "object", "required": ["x-trace"], "properties": { "x-trace": { "type": "string" }, "n": { "type": "number" } } }""",
-        """{ "x-trace": string; n?: number }"""
-    )]
-    public void Resolve_MapsBasicShapes(string schemaJson, string expected)
+    [Fact]
+    public void Resolve_Works()
     {
-        Resolve("3.1.0", schemaJson).ShouldBe(expected);
-    }
+        Cases.Each(
+            (string schemaJson, string expected) =>
+            {
+                Resolve("3.1.0", schemaJson).ShouldBe(expected);
+            },
+            [
+                ("""{ "type": "string" }""", "string"),
+                ("""{ "type": "string", "format": "date-time" }""", "string"),
+                ("""{ "type": "integer" }""", "number"),
+                ("""{ "type": "number" }""", "number"),
+                ("""{ "type": "boolean" }""", "boolean"),
+                ("""{ "type": "null" }""", "null"),
+                ("""{}""", "any"),
+                ("""{ "$ref": "#/components/schemas/Pet" }""", "Pet"),
+                ("""{ "type": "array", "items": { "type": "string" } }""", "string[]"),
+                ("""{ "type": "array" }""", "any[]"),
+                (
+                    """{ "type": "array", "items": { "$ref": "#/components/schemas/Pet" } }""",
+                    "Pet[]"
+                ),
+                (
+                    """{ "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } }""",
+                    "(string | number)[]"
+                ),
+                ("""{ "type": "object" }""", "Record<string, unknown>"),
+                (
+                    """{ "type": "object", "additionalProperties": { "type": "string" } }""",
+                    "Record<string, string>"
+                ),
+                ("""{ "additionalProperties": { "type": "integer" } }""", "Record<string, number>"),
+                (
+                    """{ "type": "object", "additionalProperties": { "type": "object", "properties": { "a": { "type": "string" } } } }""",
+                    "Record<string, { a?: string }>"
+                ),
+                (
+                    """{ "type": "object", "required": ["x-trace"], "properties": { "x-trace": { "type": "string" }, "n": { "type": "number" } } }""",
+                    """{ "x-trace": string; n?: number }"""
+                ),
+                ("""{ "type": ["string", "null"] }""", "string | null"),
+                ("""{ "type": ["string", "integer"] }""", "string | number"),
+                (
+                    """{ "type": ["array", "null"], "items": { "type": "string" } }""",
+                    "string[] | null"
+                ),
+                (
+                    """{ "type": "array", "items": { "type": ["string", "null"] } }""",
+                    "(string | null)[]"
+                ),
+                (
+                    """{ "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Pet" }] }""",
+                    "Pet | null"
+                ),
+                (
+                    """{ "oneOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }, { "type": "null" }] }""",
+                    "string | number | null"
+                ),
+                ("""{ "oneOf": [{ "type": "string" }, { "type": "string" }] }""", "string"),
+                (
+                    """{ "anyOf": [{ "type": "string" }, { "type": "integer" }] }""",
+                    "string | number"
+                ),
+                (
+                    """{ "anyOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "null" }] }""",
+                    "Pet | null"
+                ),
+                ("""{ "allOf": [{ "$ref": "#/components/schemas/Pet" }] }""", "Pet"),
+                (
+                    """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Status" }] }""",
+                    "Pet & Status"
+                ),
+                (
+                    """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "object", "properties": { "extra": { "type": "string" } } }] }""",
+                    "Pet & { extra?: string }"
+                ),
+                (
+                    """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }], "properties": { "own": { "type": "integer" } } }""",
+                    "Pet & { own?: number }"
+                ),
+                (
+                    """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "oneOf": [{ "type": "string" }, { "type": "integer" }] }] }""",
+                    "Pet & (string | number)"
+                ),
+                (
+                    """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "null" }] }""",
+                    "Pet | null"
+                ),
+                ("""{ "type": "string", "enum": ["a", "b"] }""", "\"a\" | \"b\""),
+                (
+                    """{ "type": "string", "enum": ["say \"hi\"", "back\\slash"] }""",
+                    "\"say \\\"hi\\\"\" | \"back\\\\slash\""
+                ),
+                ("""{ "type": "integer", "enum": [0, 1, 2] }""", "0 | 1 | 2"),
+                ("""{ "type": "number", "enum": [-1, 1.5] }""", "-1 | 1.5"),
+                ("""{ "enum": ["a", 1, true] }""", "\"a\" | 1 | true"),
+                ("""{ "type": ["string", "null"], "enum": ["a", null] }""", "\"a\" | null"),
+            ]
+        );
 
-    [Theory]
-    [InlineData("""{ "type": ["string", "null"] }""", "string | null")]
-    [InlineData("""{ "type": ["string", "integer"] }""", "string | number")]
-    [InlineData(
-        """{ "type": ["array", "null"], "items": { "type": "string" } }""",
-        "string[] | null"
-    )]
-    [InlineData(
-        """{ "type": "array", "items": { "type": ["string", "null"] } }""",
-        "(string | null)[]"
-    )]
-    [InlineData(
-        """{ "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Pet" }] }""",
-        "Pet | null"
-    )]
-    [InlineData(
-        """{ "oneOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }, { "type": "null" }] }""",
-        "string | number | null"
-    )]
-    [InlineData("""{ "oneOf": [{ "type": "string" }, { "type": "string" }] }""", "string")]
-    [InlineData(
-        """{ "anyOf": [{ "type": "string" }, { "type": "integer" }] }""",
-        "string | number"
-    )]
-    [InlineData(
-        """{ "anyOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "null" }] }""",
-        "Pet | null"
-    )]
-    public void Resolve_MapsNullabilityAndUnions(string schemaJson, string expected)
-    {
-        Resolve("3.1.0", schemaJson).ShouldBe(expected);
-    }
-
-    [Theory]
-    [InlineData("""{ "allOf": [{ "$ref": "#/components/schemas/Pet" }] }""", "Pet")]
-    [InlineData(
-        """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Status" }] }""",
-        "Pet & Status"
-    )]
-    [InlineData(
-        """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "object", "properties": { "extra": { "type": "string" } } }] }""",
-        "Pet & { extra?: string }"
-    )]
-    [InlineData(
-        """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }], "properties": { "own": { "type": "integer" } } }""",
-        "Pet & { own?: number }"
-    )]
-    [InlineData(
-        """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "oneOf": [{ "type": "string" }, { "type": "integer" }] }] }""",
-        "Pet & (string | number)"
-    )]
-    [InlineData(
-        """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "null" }] }""",
-        "Pet | null"
-    )]
-    public void Resolve_MapsAllOfToAnIntersection(string schemaJson, string expected)
-    {
-        Resolve("3.1.0", schemaJson).ShouldBe(expected);
-    }
-
-    [Theory]
-    [InlineData("""{ "type": "string", "nullable": true }""", "string | null")]
-    [InlineData(
-        """{ "nullable": true, "allOf": [{ "$ref": "#/components/schemas/Pet" }] }""",
-        "Pet | null"
-    )]
-    [InlineData(
-        """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }], "nullable": false }""",
-        "Pet"
-    )]
-    [InlineData(
-        """{ "nullable": true, "oneOf": [{ "type": "string" }, { "type": "integer" }] }""",
-        "string | number | null"
-    )]
-    [InlineData(
-        """{ "nullable": true, "anyOf": [{ "$ref": "#/components/schemas/Pet" }] }""",
-        "Pet | null"
-    )]
-    public void Resolve_KeepsOpenApi30NullableOnCompositions(string schemaJson, string expected)
-    {
-        Resolve("3.0.1", schemaJson).ShouldBe(expected);
-    }
-
-    [Theory]
-    [InlineData("""{ "type": "string", "enum": ["a", "b"] }""", "\"a\" | \"b\"")]
-    [InlineData(
-        """{ "type": "string", "enum": ["say \"hi\"", "back\\slash"] }""",
-        "\"say \\\"hi\\\"\" | \"back\\\\slash\""
-    )]
-    [InlineData("""{ "type": "integer", "enum": [0, 1, 2] }""", "0 | 1 | 2")]
-    [InlineData("""{ "type": "number", "enum": [-1, 1.5] }""", "-1 | 1.5")]
-    [InlineData("""{ "enum": ["a", 1, true] }""", "\"a\" | 1 | true")]
-    [InlineData("""{ "type": ["string", "null"], "enum": ["a", null] }""", "\"a\" | null")]
-    public void Resolve_MapsEnumsToLiteralUnions(string schemaJson, string expected)
-    {
-        Resolve("3.1.0", schemaJson).ShouldBe(expected);
+        Cases.Each(
+            (string schemaJson, string expected) =>
+            {
+                Resolve("3.0.1", schemaJson).ShouldBe(expected);
+            },
+            [
+                ("""{ "type": "string", "nullable": true }""", "string | null"),
+                (
+                    """{ "nullable": true, "allOf": [{ "$ref": "#/components/schemas/Pet" }] }""",
+                    "Pet | null"
+                ),
+                (
+                    """{ "allOf": [{ "$ref": "#/components/schemas/Pet" }], "nullable": false }""",
+                    "Pet"
+                ),
+                (
+                    """{ "nullable": true, "oneOf": [{ "type": "string" }, { "type": "integer" }] }""",
+                    "string | number | null"
+                ),
+                (
+                    """{ "nullable": true, "anyOf": [{ "$ref": "#/components/schemas/Pet" }] }""",
+                    "Pet | null"
+                ),
+            ]
+        );
     }
 }
