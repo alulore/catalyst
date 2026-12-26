@@ -57,7 +57,7 @@ public class ApiCommandTests
         run.ExitCode.ShouldBe(0);
         run.Output.ShouldContain("PUT /items/{id}", Case.Sensitive);
         run.Output.ShouldContain(
-            "client.put.itemsId(id: string, body: Derived, dryRun?: boolean, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>",
+            "client.put.itemsId(args: { id: string; body: Derived; dryRun?: boolean; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>",
             Case.Sensitive
         );
         run.Output.ShouldMatch(@"dryRun\s+dryRun\s+query\s+optional\s+boolean");

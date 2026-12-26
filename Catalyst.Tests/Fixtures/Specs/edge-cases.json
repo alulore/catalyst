@@ -81,7 +81,8 @@
           { "name": "body", "in": "query", "schema": { "type": "string" } },
           { "name": "signal", "in": "query", "schema": { "type": "string" } },
           { "name": "headers", "in": "query", "schema": { "type": "string" } },
-          { "name": "kind", "in": "query", "required": true, "schema": { "$ref": "#/components/schemas/Quoted" } }
+          { "name": "kind", "in": "query", "required": true, "schema": { "$ref": "#/components/schemas/Quoted" } },
+          { "name": "constructor", "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": {

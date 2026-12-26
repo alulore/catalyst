@@ -81,49 +81,49 @@ export interface SwaggerPetstoreOpenApi30Client {
 }
 
 export interface Put {
-    updatePet(body: Pet, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>>;
+    updatePet(args: { body: Pet; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>>;
 
-    updateUser(username: string, body: User, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    updateUser(args: { username: string; body: User; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 }
 
 export interface Post {
-    addPet(body: Pet, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>>;
+    addPet(args: { body: Pet; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>>;
 
-    updatePetWithForm(petId: number, name?: string, status?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>>;
+    updatePetWithForm(args: { petId: number; name?: string; status?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>>;
 
-    uploadFile(petId: number, body: Blob, additionalMetadata?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ApiResponse>>;
+    uploadFile(args: { petId: number; body: Blob; additionalMetadata?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<ApiResponse>>;
 
-    placeOrder(body: Order, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Order>>;
+    placeOrder(args: { body: Order; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Order>>;
 
-    createUser(body: User, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<User>>;
+    createUser(args: { body: User; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<User>>;
 
-    createUsersWithListInput(body: User[], headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<User>>;
+    createUsersWithListInput(args: { body: User[]; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<User>>;
 }
 
 export interface Get {
-    findPetsByStatus(status: "available" | "pending" | "sold", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet[]>>;
+    findPetsByStatus(args: { status: "available" | "pending" | "sold"; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet[]>>;
 
-    findPetsByTags(tags: string[], headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet[]>>;
+    findPetsByTags(args: { tags: string[]; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet[]>>;
 
-    petById(petId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>>;
+    petById(args: { petId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>>;
 
-    inventory(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Record<string, number>>>;
+    inventory(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<Record<string, number>>>;
 
-    orderById(orderId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Order>>;
+    orderById(args: { orderId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Order>>;
 
-    loginUser(username?: string, password?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string>>;
+    loginUser(args?: { username?: string; password?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<string>>;
 
-    logoutUser(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    logoutUser(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<void>>;
 
-    userByName(username: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<User>>;
+    userByName(args: { username: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<User>>;
 }
 
 export interface Delete {
-    pet(petId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    pet(args: { petId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    order(orderId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    order(args: { orderId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    user(username: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    user(args: { username: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 }
 
 export function createClient(options: ClientOptions = {}): SwaggerPetstoreOpenApi30Client {
@@ -230,122 +230,122 @@ export function createClient(options: ClientOptions = {}): SwaggerPetstoreOpenAp
             /**
              * Update an existing pet.
              */
-            async updatePet(body: Pet, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>> {
-                return request<Pet>('/pet', 'PUT', { body, headers, signal });
+            async updatePet(args: { body: Pet; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>> {
+                return request<Pet>('/pet', 'PUT', { body: args.body, headers: args.headers, signal: args.signal });
             },
             /**
              * Update user resource.
              */
-            async updateUser(username: string, body: User, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/user/${encodeURIComponent(username)}`, 'PUT', { body, headers, signal });
+            async updateUser(args: { username: string; body: User; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/user/${encodeURIComponent(args.username)}`, 'PUT', { body: args.body, headers: args.headers, signal: args.signal });
             },
         },
         post: {
             /**
              * Add a new pet to the store.
              */
-            async addPet(body: Pet, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>> {
-                return request<Pet>('/pet', 'POST', { body, headers, signal });
+            async addPet(args: { body: Pet; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>> {
+                return request<Pet>('/pet', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
             /**
              * Updates a pet in the store with form data.
              */
-            async updatePetWithForm(petId: number, name?: string, status?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>> {
-                return request<Pet>(`/pet/${encodeURIComponent(petId)}`, 'POST', { params: { name, status }, headers, signal });
+            async updatePetWithForm(args: { petId: number; name?: string; status?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>> {
+                return request<Pet>(`/pet/${encodeURIComponent(args.petId)}`, 'POST', { params: { name: args.name, status: args.status }, headers: args.headers, signal: args.signal });
             },
             /**
              * Uploads an image.
              */
-            async uploadFile(petId: number, body: Blob, additionalMetadata?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ApiResponse>> {
-                return request<ApiResponse>(`/pet/${encodeURIComponent(petId)}/uploadImage`, 'POST', { params: { additionalMetadata }, body, bodyType: "binary", headers, signal });
+            async uploadFile(args: { petId: number; body: Blob; additionalMetadata?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<ApiResponse>> {
+                return request<ApiResponse>(`/pet/${encodeURIComponent(args.petId)}/uploadImage`, 'POST', { params: { additionalMetadata: args.additionalMetadata }, body: args.body, bodyType: "binary", headers: args.headers, signal: args.signal });
             },
             /**
              * Place an order for a pet.
              */
-            async placeOrder(body: Order, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Order>> {
-                return request<Order>('/store/order', 'POST', { body, headers, signal });
+            async placeOrder(args: { body: Order; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Order>> {
+                return request<Order>('/store/order', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
             /**
              * Create user.
              */
-            async createUser(body: User, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<User>> {
-                return request<User>('/user', 'POST', { body, headers, signal });
+            async createUser(args: { body: User; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<User>> {
+                return request<User>('/user', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
             /**
              * Creates list of users with given input array.
              */
-            async createUsersWithListInput(body: User[], headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<User>> {
-                return request<User>('/user/createWithList', 'POST', { body, headers, signal });
+            async createUsersWithListInput(args: { body: User[]; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<User>> {
+                return request<User>('/user/createWithList', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
         },
         get: {
             /**
              * Finds Pets by status.
              */
-            async findPetsByStatus(status: "available" | "pending" | "sold", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet[]>> {
-                return request<Pet[]>('/pet/findByStatus', 'GET', { params: { status }, headers, signal });
+            async findPetsByStatus(args: { status: "available" | "pending" | "sold"; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet[]>> {
+                return request<Pet[]>('/pet/findByStatus', 'GET', { params: { status: args.status }, headers: args.headers, signal: args.signal });
             },
             /**
              * Finds Pets by tags.
              */
-            async findPetsByTags(tags: string[], headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet[]>> {
-                return request<Pet[]>('/pet/findByTags', 'GET', { params: { tags }, headers, signal });
+            async findPetsByTags(args: { tags: string[]; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet[]>> {
+                return request<Pet[]>('/pet/findByTags', 'GET', { params: { tags: args.tags }, headers: args.headers, signal: args.signal });
             },
             /**
              * Find pet by ID.
              */
-            async petById(petId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>> {
-                return request<Pet>(`/pet/${encodeURIComponent(petId)}`, 'GET', { headers, signal });
+            async petById(args: { petId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>> {
+                return request<Pet>(`/pet/${encodeURIComponent(args.petId)}`, 'GET', { headers: args.headers, signal: args.signal });
             },
             /**
              * Returns pet inventories by status.
              */
-            async inventory(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Record<string, number>>> {
-                return request<Record<string, number>>('/store/inventory', 'GET', { headers, signal });
+            async inventory(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<Record<string, number>>> {
+                return request<Record<string, number>>('/store/inventory', 'GET', { headers: args.headers, signal: args.signal });
             },
             /**
              * Find purchase order by ID.
              */
-            async orderById(orderId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Order>> {
-                return request<Order>(`/store/order/${encodeURIComponent(orderId)}`, 'GET', { headers, signal });
+            async orderById(args: { orderId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Order>> {
+                return request<Order>(`/store/order/${encodeURIComponent(args.orderId)}`, 'GET', { headers: args.headers, signal: args.signal });
             },
             /**
              * Logs user into the system.
              */
-            async loginUser(username?: string, password?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string>> {
-                return request<string>('/user/login', 'GET', { params: { username, password }, headers, signal });
+            async loginUser(args: { username?: string; password?: string; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<ApiResult<string>> {
+                return request<string>('/user/login', 'GET', { params: { username: args.username, password: args.password }, headers: args.headers, signal: args.signal });
             },
             /**
              * Logs out current logged in user session.
              */
-            async logoutUser(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/user/logout', 'GET', { headers, signal });
+            async logoutUser(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<void>> {
+                return request<void>('/user/logout', 'GET', { headers: args.headers, signal: args.signal });
             },
             /**
              * Get user by user name.
              */
-            async userByName(username: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<User>> {
-                return request<User>(`/user/${encodeURIComponent(username)}`, 'GET', { headers, signal });
+            async userByName(args: { username: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<User>> {
+                return request<User>(`/user/${encodeURIComponent(args.username)}`, 'GET', { headers: args.headers, signal: args.signal });
             },
         },
         delete: {
             /**
              * Deletes a pet.
              */
-            async pet(petId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/pet/${encodeURIComponent(petId)}`, 'DELETE', { headers, signal });
+            async pet(args: { petId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/pet/${encodeURIComponent(args.petId)}`, 'DELETE', { headers: args.headers, signal: args.signal });
             },
             /**
              * Delete purchase order by identifier.
              */
-            async order(orderId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/store/order/${encodeURIComponent(orderId)}`, 'DELETE', { headers, signal });
+            async order(args: { orderId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/store/order/${encodeURIComponent(args.orderId)}`, 'DELETE', { headers: args.headers, signal: args.signal });
             },
             /**
              * Delete user resource.
              */
-            async user(username: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/user/${encodeURIComponent(username)}`, 'DELETE', { headers, signal });
+            async user(args: { username: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/user/${encodeURIComponent(args.username)}`, 'DELETE', { headers: args.headers, signal: args.signal });
             },
         },
     };

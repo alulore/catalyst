@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Catalyst.Common.Models;
 
@@ -30,10 +29,15 @@ internal static partial class OperationDiff
 
         foreach ((string key, ApiOperation old) in beforeKeyed)
         {
-            ApiOperation? current = afterByKey.GetValueOrDefault(key)
-                ?? TakeMoved(old, unmatchedAfter, changes);
-
-            if (current == null)
+            if (afterByKey.TryGetValue(key, out ApiOperation? current))
+            {
+                CompareOperation(old, current, changes);
+            }
+            else if (TakeMoved(old, unmatchedAfter) is { } moved)
+            {
+                CompareMoved(old, moved, changes);
+            }
+            else
             {
                 changes.Add(
                     OperationChange(
@@ -45,10 +49,7 @@ internal static partial class OperationDiff
                         "removed"
                     )
                 );
-                continue;
             }
-
-            CompareOperation(old, current, changes);
         }
 
         foreach (ApiOperation added in unmatchedAfter)
@@ -88,11 +89,7 @@ internal static partial class OperationDiff
         return keyed;
     }
 
-    private static ApiOperation? TakeMoved(
-        ApiOperation old,
-        List<ApiOperation> unmatchedAfter,
-        List<ApiChange> changes
-    )
+    private static ApiOperation? TakeMoved(ApiOperation old, List<ApiOperation> unmatchedAfter)
     {
         if (old.OperationId == null)
         {
@@ -100,16 +97,22 @@ internal static partial class OperationDiff
         }
 
         ApiOperation? moved = unmatchedAfter.FirstOrDefault(o => o.OperationId == old.OperationId);
-        if (moved == null)
+        if (moved != null)
         {
-            return null;
+            unmatchedAfter.Remove(moved);
         }
 
-        unmatchedAfter.Remove(moved);
-        string severity =
-            old.Call == moved.Call && old.Signature == moved.Signature
-                ? ChangeSeverity.NonBreaking
-                : ChangeSeverity.Breaking;
+        return moved;
+    }
+
+    /// <summary>The move itself is invisible to callers, so it is as severe as what else changed about the operation.</summary>
+    private static void CompareMoved(ApiOperation old, ApiOperation moved, List<ApiChange> changes)
+    {
+        List<ApiChange> details = [];
+        CompareOperation(old, moved, details);
+        string severity = details.Any(change => change.Severity == ChangeSeverity.Breaking)
+            ? ChangeSeverity.Breaking
+            : ChangeSeverity.NonBreaking;
         changes.Add(
             OperationChange(
                 severity,
@@ -120,7 +123,7 @@ internal static partial class OperationDiff
                 $"moved from {old.Method} {old.Path}"
             )
         );
-        return moved;
+        changes.AddRange(details);
     }
 
     private static ApiChange OperationChange(
@@ -260,19 +263,12 @@ internal static partial class OperationDiff
         ReportRemovedParameters(old, current, currentByKey, changes);
         ReportAddedParameters(current, oldByKey, changes);
 
-        List<string> commonOld = SignatureOrder(old).Where(currentByKey.ContainsKey).ToList();
-        List<string> commonCurrent = SignatureOrder(current).Where(oldByKey.ContainsKey).ToList();
-
-        foreach (string key in commonOld)
+        foreach (ApiParameter before in old.Parameters)
         {
-            CompareParameter(
-                current,
-                oldByKey[key],
-                currentByKey[key],
-                commonOld.IndexOf(key),
-                commonCurrent.IndexOf(key),
-                changes
-            );
+            if (currentByKey.TryGetValue(ParameterKey(before), out ApiParameter? after))
+            {
+                CompareParameter(current, before, after, changes);
+            }
         }
     }
 
@@ -340,21 +336,17 @@ internal static partial class OperationDiff
     }
 
     /// <summary>
-    /// Arguments are positional, so a parameter that is no longer in the same place among the others breaks callers.
-    /// A parameter whose requiredness changed moves by design and is already reported as that change.
+    /// Callers pass arguments by name, so their order means nothing. The name can change while the wire name stays,
+    /// when another parameter takes it.
     /// </summary>
     private static void CompareParameter(
         ApiOperation current,
         ApiParameter before,
         ApiParameter after,
-        int oldPosition,
-        int currentPosition,
         List<ApiChange> changes
     )
     {
-        bool requirednessChanged = before.Required != after.Required;
-
-        if (requirednessChanged)
+        if (before.Required != after.Required)
         {
             changes.Add(RequirednessChange(current, after));
         }
@@ -374,16 +366,16 @@ internal static partial class OperationDiff
             );
         }
 
-        if (!requirednessChanged && oldPosition != currentPosition)
+        if (before.Name != after.Name)
         {
             changes.Add(
                 OperationChange(
                     ChangeSeverity.Breaking,
-                    ChangeKind.ParameterMoved,
+                    ChangeKind.ParameterRenamed,
                     current,
-                    (oldPosition + 1).ToString(CultureInfo.InvariantCulture),
-                    (currentPosition + 1).ToString(CultureInfo.InvariantCulture),
-                    $"parameter \"{after.WireName}\" moved from position {oldPosition + 1} to {currentPosition + 1}",
+                    before.Name,
+                    after.Name,
+                    $"parameter \"{after.WireName}\" is now passed as {after.Name} instead of {before.Name}",
                     after.WireName
                 )
             );
@@ -413,20 +405,7 @@ internal static partial class OperationDiff
             );
     }
 
-    /// <summary>Parameter keys in call order: path and required parameters first, then the optional ones, as in the generated signature.</summary>
-    private static List<string> SignatureOrder(ApiOperation operation)
-    {
-        List<string> order = operation
-            .Parameters.Where(p => p.Required || p.In == "path")
-            .Select(ParameterKey)
-            .ToList();
-        order.AddRange(
-            operation.Parameters.Where(p => !p.Required && p.In != "path").Select(ParameterKey)
-        );
-        return order;
-    }
-
-    /// <summary>The generated body parameter is always mandatory, so any new body breaks existing calls.</summary>
+    /// <summary>The generated body argument is always mandatory, so any new body breaks existing calls.</summary>
     private static void CompareBody(ApiOperation old, ApiOperation current, List<ApiChange> changes)
     {
         switch (old.Body, current.Body)

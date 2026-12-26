@@ -27,6 +27,34 @@ Upgrade with `toolkit upgrade catalyst`. The install also registers the `catalys
 
 ## Breaking changes
 
+### 0.10.0
+
+Generated calls take **one object with named values** instead of values in a fixed order. You name only what you pass, so
+a late optional value no longer needs blanks before it:
+
+| Call with | Before | Now |
+| --- | --- | --- |
+| a path value | `client.get.pet(7)` | `client.get.pet({ petId: 7 })` |
+| a body | `client.post.createPet(pet)` | `client.post.createPet({ body: pet })` |
+| a body and a path value | `client.put.pet(7, pet)` | `client.put.pet({ petId: 7, body: pet })` |
+| a late optional value | `client.get.pets(undefined, undefined, 20)` | `client.get.pets({ limit: 20 })` |
+| headers or a signal | `client.get.ping(undefined, signal)` | `client.get.ping({ signal })` |
+| nothing | `client.get.ping()` | `client.get.ping()` |
+
+To update a project:
+
+1. regenerate the client (`catalyst gen openapi`);
+2. type-check the project (`tsc --noEmit`, or its normal build): old calls that pass values are type errors;
+3. at each error, name the values. The old order was: path values, required query values, `body`, optional query values,
+   `headers`, `signal`. `catalyst api show <operation>` prints the names.
+
+The compiler cannot check plain JavaScript or a value typed `any`, so search for those calls yourself.
+
+Two kinds of parameter names changed: reserved words lose their underscore (`_class` is `class`), and a query parameter
+named `request` is no longer `queryRequest`.
+
+In `catalyst api diff`, `PARAMETER_MOVED` is gone, because order no longer matters, and `PARAMETER_RENAMED` is new.
+
 ### 0.9.0
 
 Acronyms, single letters and dots in an operationId, schema property or API title now count as separate words in generated names:
@@ -159,6 +187,26 @@ Notes:
   `application/x-www-form-urlencoded`, `text/plain` and raw binary bodies are encoded by the
   generated client, and binary responses (images, PDFs, octet-stream) are returned as `Blob`.
 
+### Calls
+
+Every call takes one object with its values by name: path and query parameters, `body`, and the optional `headers` and
+`signal`. Calls that need nothing can leave it out:
+
+```ts
+const client = createClient({ baseUrl: "https://api.example.com" });
+
+await client.get.ping();
+await client.get.pet({ petId: 7 });
+await client.get.pets({ limit: 20, signal: controller.signal });
+await client.put.pet({ petId: 7, body: pet, headers: { "If-Match": etag } });
+```
+
+* A name with separators is camelCase (`page-size` is `pageSize`); the request still uses the name of the spec.
+* A name that is taken gets its location in front: a query parameter `id` next to a path parameter `id` is `queryId`, and
+  one named `body`, `headers` or `signal` is `queryBody`, `queryHeaders` or `querySignal`.
+* A call without values of its own shows `[position: number]: never` in its type. You never pass it; it makes
+  `client.get.ping(headers)` an error instead of a call that loses its headers.
+
 ### Errors
 
 A call never throws for an HTTP error: it returns `{ data: null, error }`, where `error` has the fields of a problem
@@ -166,7 +214,7 @@ detail (`title`, `status`, `detail`, ...) whatever the server sent. When the spe
 also has a typed `body`, and checking `status` narrows it:
 
 ```ts
-const { data, error } = await client.post.createItem(item);
+const { data, error } = await client.post.createItem({ body: item });
 if (error?.status === 400) {
   showFieldErrors(error.body?.errors); // the body the spec describes for 400
 } else if (error) {
@@ -396,7 +444,7 @@ POST /pets
 Create a pet
 
 Call:
-  client.post.createPet(body: NewPet, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>>
+  client.post.createPet(args: { body: NewPet; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>>
 
 Body: NewPet (application/json, required)
 Response: Pet (application/json)
@@ -446,6 +494,7 @@ edit it by hand and do not read the spec or the whole generated file to find an 
 - Find an endpoint: `catalyst api list --filter <words>` (add `--client <name>` if several clients are configured).
 - See how to call it, with parameters, body, response and the TypeScript types: `catalyst api show "GET /items/{id}"`
   (or an operationId, or `client.get.itemsId`). Add `--json` for machine-readable output.
+- Calls take one object with named values: `client.put.item({ id, body, signal })`.
 - Look up one type: `catalyst api schema <Name>`.
 - After the backend API changes, regenerate with `catalyst gen openapi`. To verify the client is current without
   writing anything, run `catalyst gen openapi --check` (exit code 1 means out of date).
@@ -459,7 +508,7 @@ edit it by hand and do not read the spec or the whole generated file to find an 
 ## Detecting breaking API changes
 
 `catalyst api diff` compares an old spec (`--base`) with the current one and reports what changes **for the
-generated client**: call names, parameter lists and TypeScript types, not raw spec differences. Both specs go
+generated client**: call names, parameters and TypeScript types, not raw spec differences. Both specs go
 through the same pipeline (same client name, same skip paths); the new spec is chosen like for the other `api`
 commands (`--source`, `--client`, or the only configured client).
 
@@ -528,13 +577,13 @@ text, so a renamed type shows up as a changed type plus a removed and an added t
 | --- | --- | --- |
 | `OPERATION_REMOVED` | breaking | The operation is gone |
 | `OPERATION_ADDED` | non-breaking | A new operation |
-| `OPERATION_MOVED` | non-breaking if the call and signature are unchanged, else breaking | Same operationId, new path |
+| `OPERATION_MOVED` | breaking when something else about the operation breaks callers, else non-breaking | Same operationId, new path |
 | `OPERATION_CALL_CHANGED` | breaking | The generated call name (`client.get.x`) changed |
 | `PARAMETER_ADDED_REQUIRED` / `PARAMETER_ADDED_OPTIONAL` | breaking / non-breaking | A query or path parameter was added |
 | `PARAMETER_REMOVED` | breaking | A parameter was removed |
 | `PARAMETER_BECAME_REQUIRED` / `PARAMETER_BECAME_OPTIONAL` | breaking / non-breaking | Requiredness changed |
 | `PARAMETER_TYPE_CHANGED` | breaking | The TypeScript type of a parameter changed |
-| `PARAMETER_MOVED` | breaking | Arguments are positional, so a parameter in another position breaks callers |
+| `PARAMETER_RENAMED` | breaking | The name in the call changed while the name in the spec did not, because another parameter took it |
 | `BODY_ADDED` / `BODY_REMOVED` / `BODY_TYPE_CHANGED` | breaking | The generated body argument is always mandatory, so any new body breaks calls |
 | `BODY_MEDIA_TYPE_CHANGED` | non-breaking | Same TypeScript type, other media type (the client encodes it) |
 | `RESPONSE_TYPE_CHANGED` | breaking | The type of the successful response changed |

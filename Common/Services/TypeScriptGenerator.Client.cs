@@ -8,6 +8,12 @@ namespace Catalyst.Common.Services;
 
 internal sealed partial class TypeScriptGenerator
 {
+    /// <summary>
+    /// TypeScript accepts a Record&lt;string, string&gt; where every property is optional, so <c>ping(headers)</c> would
+    /// compile and drop the headers. This member makes that an error and leaves object literals alone.
+    /// </summary>
+    private const string RejectsBareHeaders = "[position: number]: never";
+
     private void BuildApiClientInterface(FileScope<TypeScript> file, List<OperationInfo> operations)
     {
         InterfaceScope<TypeScript, FileScope<TypeScript>> clientInterface = file.Interface(
@@ -36,13 +42,11 @@ internal sealed partial class TypeScriptGenerator
                 MethodScope<TypeScript, InterfaceScope<TypeScript, FileScope<TypeScript>>> method =
                     verbInterface.Method(operation.MethodName);
 
-                foreach (SignatureParameter param in BuildSignature(operation))
+                ArgumentsType arguments = BuildArguments(operation);
+                method.Parameter("args", arguments.Type);
+                if (arguments.Optional)
                 {
-                    method.Parameter(param.Name, param.Type);
-                    if (param.Optional)
-                    {
-                        method.Nullable();
-                    }
+                    method.Nullable();
                 }
 
                 method.Returns($"Promise<{operation.ResultType}>").EndMethod();
@@ -55,38 +59,41 @@ internal sealed partial class TypeScriptGenerator
     }
 
     /// <summary>
-    /// Parameter order of a generated method: path parameters, required query parameters, the body,
-    /// optional query parameters, then the optional headers and signal. Required parameters never
-    /// follow an optional one, which TypeScript would reject.
+    /// A generated method takes one object with every value by name: path parameters, required query parameters,
+    /// the body, optional query parameters, then the optional headers and signal.
     /// </summary>
-    private static List<SignatureParameter> BuildSignature(OperationInfo operation)
+    private static ArgumentsType BuildArguments(OperationInfo operation)
     {
-        List<SignatureParameter> result = [];
-
-        foreach (ParameterInfo param in operation.PathParams)
-        {
-            result.Add(new SignatureParameter(param.Name, param.Type, Optional: false));
-        }
-
-        foreach (ParameterInfo param in operation.QueryParams.Where(p => p.Required))
-        {
-            result.Add(new SignatureParameter(param.Name, param.Type, Optional: false));
-        }
+        List<string> required =
+        [
+            .. operation
+                .PathParams.Concat(operation.QueryParams.Where(p => p.Required))
+                .Select(p => $"{p.Name}: {p.Type}"),
+        ];
 
         if (operation.RequestBodyType != null)
         {
-            result.Add(new SignatureParameter("body", operation.RequestBodyType, Optional: false));
+            required.Add($"body: {operation.RequestBodyType}");
         }
 
-        foreach (ParameterInfo param in operation.QueryParams.Where(p => !p.Required))
+        List<string> optional =
+        [
+            .. operation.QueryParams.Where(p => !p.Required).Select(p => $"{p.Name}?: {p.Type}"),
+        ];
+        bool takesOnlyCallSettings = required.Count == 0 && optional.Count == 0;
+
+        optional.Add("headers?: Record<string, string>");
+        optional.Add("signal?: AbortSignal");
+
+        if (takesOnlyCallSettings)
         {
-            result.Add(new SignatureParameter(param.Name, param.Type, Optional: true));
+            optional.Add(RejectsBareHeaders);
         }
 
-        result.Add(new SignatureParameter("headers", "Record<string, string>", Optional: true));
-        result.Add(new SignatureParameter("signal", "AbortSignal", Optional: true));
-
-        return result;
+        return new ArgumentsType(
+            $"{{ {string.Join("; ", required.Concat(optional))} }}",
+            Optional: required.Count == 0
+        );
     }
 
     private void BuildFactoryFunction(FileScope<TypeScript> file, List<OperationInfo> operations)
@@ -335,13 +342,14 @@ internal sealed partial class TypeScriptGenerator
 
         m.AsyncModifier();
 
-        foreach (SignatureParameter param in BuildSignature(operation))
+        ArgumentsType arguments = BuildArguments(operation);
+        if (arguments.Optional)
         {
-            m.Parameter(param.Name, param.Type);
-            if (param.Optional)
-            {
-                m.Nullable();
-            }
+            m.Parameter("args", arguments.Type, "{}");
+        }
+        else
+        {
+            m.Parameter("args", arguments.Type);
         }
 
         m.Returns($"Promise<{operation.ResultType}>");
@@ -415,9 +423,9 @@ internal sealed partial class TypeScriptGenerator
 
     private static ApiOperation ToApiOperation(OperationInfo operation)
     {
-        List<SignatureParameter> signature = BuildSignature(operation);
+        ArgumentsType arguments = BuildArguments(operation);
         string signatureText =
-            $"{operation.MethodName}({string.Join(", ", signature.Select(p => $"{p.Name}{(p.Optional ? "?" : string.Empty)}: {p.Type}"))}): Promise<{operation.ResultType}>";
+            $"{operation.MethodName}(args{(arguments.Optional ? "?" : string.Empty)}: {arguments.Type}): Promise<{operation.ResultType}>";
 
         List<ApiParameter> parameters = operation
             .PathParams.Concat(operation.QueryParams.Where(p => p.Required))
