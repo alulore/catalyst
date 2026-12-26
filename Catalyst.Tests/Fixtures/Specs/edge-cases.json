@@ -230,6 +230,50 @@
         }
       }
     },
+    "/reservations/{id}": {
+      "post": {
+        "operationId": "reserveItem",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "204": { "description": "Reserved" },
+          "400": {
+            "description": "Invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["fields"],
+                  "properties": {
+                    "status": { "type": "string" },
+                    "fields": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/Missing" },
+          "409": { "description": "Already reserved, without a body" },
+          "5XX": {
+            "description": "Server problem",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Links-Self" } } }
+          }
+        }
+      }
+    },
+    "/releases/{id}": {
+      "post": {
+        "operationId": "releaseItem",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "204": { "description": "Released" },
+          "404": { "$ref": "#/components/responses/Missing" }
+        }
+      }
+    },
     "/internal/health": {
       "get": {
         "responses": { "200": { "description": "OK" } }
@@ -237,6 +281,20 @@
     }
   },
   "components": {
+    "responses": {
+      "Missing": {
+        "description": "Not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["missingId"],
+              "properties": { "missingId": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
     "schemas": {
       "Item.Dto": {
         "description": "An item. Mentions a */ comment terminator",

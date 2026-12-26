@@ -255,6 +255,11 @@ internal sealed class ApiReport
             ? string.Empty
             : $" ({operation.Response.MediaType})";
         write($"Response: {operation.Response.Type}{responseMedia}");
+
+        foreach (ApiErrorResponse error in operation.Errors)
+        {
+            write($"Error {error.Status}: {error.Type} ({error.MediaType})");
+        }
     }
 
     private static void WriteParameters(List<ApiParameter> parameters, Action<string> write)

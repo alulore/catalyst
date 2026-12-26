@@ -21,6 +21,9 @@ internal sealed record ApiOperation(
     List<string> ReferencedTypes
 )
 {
+    /// <summary>The error bodies the spec describes, in the order of the spec.</summary>
+    public List<ApiErrorResponse> Errors { get; init; } = [];
+
     /// <summary>How the operation is called on the generated client, for example client.get.itemsId.</summary>
     public string Call => $"client.{Verb}.{MethodName}";
 }

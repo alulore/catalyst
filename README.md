@@ -138,6 +138,28 @@ Notes:
   `application/x-www-form-urlencoded`, `text/plain` and raw binary bodies are encoded by the
   generated client, and binary responses (images, PDFs, octet-stream) are returned as `Blob`.
 
+### Errors
+
+A call never throws for an HTTP error: it returns `{ data: null, error }`, where `error` has the fields of a problem
+detail (`title`, `status`, `detail`, ...) whatever the server sent. When the spec describes JSON error bodies, `error`
+also has a typed `body`, and checking `status` narrows it:
+
+```ts
+const { data, error } = await client.post.createItem(item);
+if (error?.status === 400) {
+  showFieldErrors(error.body?.errors); // the body the spec describes for 400
+} else if (error) {
+  showMessage(error.detail);
+}
+```
+
+* `body` is `undefined` when the server answered with a status the spec does not describe, or with something that is not
+  JSON (a proxy's error page), so the compiler asks you to check it.
+* `status` is always the HTTP status, also when the body has a `status` of its own (that one is in `body`).
+* A range (`4XX`) or `default` response types the body of every status. Next to exact statuses, a check on
+  `status` therefore leaves both types; tell them apart with `"field" in error.body`.
+* An operation without described JSON error bodies returns the plain `ProblemDetail`.
+
 ## Keeping clients in sync (CI)
 
 `--check` generates in memory and compares with the file on disk. It never writes anything (not even
@@ -344,8 +366,8 @@ GET   /pets/{id}  client.get.pet        - Get a pet
 
 `api show <operation> [--no-types]` takes `"GET /pets/{id}"` (the path may use other parameter names), an
 operationId, or a generated call such as `get.pet` / `client.get.pet`. It prints the exact call signature, a
-parameter table (name in the call, name on the wire, location, required, type, description), the body and
-response types with their media types, and the TypeScript declarations of every type the operation uses, each
+parameter table (name in the call, name on the wire, location, required, type, description), the body,
+response and error types with their media types, and the TypeScript declarations of every type the operation uses, each
 once, dependencies first:
 
 ```text
@@ -383,7 +405,7 @@ the payload below, optional `suggestions` (not found or ambiguous), and `error` 
 | Command | Payload |
 | --- | --- |
 | `api list` | `operations`: `{ method, path, operationId, summary, deprecated, tags, call }` |
-| `api show` | `operation`: `{ method, path, operationId, summary, description, tags, deprecated, verb, methodName, signature, parameters: [{ name, wireName, in, required, type, description }], body: { type, mediaType, required } or null, response: { type, mediaType }, referencedTypes, call }`, and `types` (omitted with `--no-types`) |
+| `api show` | `operation`: `{ method, path, operationId, summary, description, tags, deprecated, verb, methodName, signature, parameters: [{ name, wireName, in, required, type, description }], body: { type, mediaType, required } or null, response: { type, mediaType }, referencedTypes, errors: [{ status, type, mediaType }], call }`, and `types` (omitted with `--no-types`) |
 | `api schema` | `types` |
 
 `types` entries are `{ name, kind (interface, type or enum), componentName, declaration, dependsOn }`, in
@@ -495,6 +517,8 @@ text, so a renamed type shows up as a changed type plus a removed and an added t
 | `BODY_ADDED` / `BODY_REMOVED` / `BODY_TYPE_CHANGED` | breaking | The generated body argument is always mandatory, so any new body breaks calls |
 | `BODY_MEDIA_TYPE_CHANGED` | non-breaking | Same TypeScript type, other media type (the client encodes it) |
 | `RESPONSE_TYPE_CHANGED` | breaking | The type of the successful response changed |
+| `ERROR_TYPE_REMOVED` / `ERROR_TYPE_ADDED` | breaking / non-breaking | An error status no longer describes its body, or now does (`member` is the status) |
+| `ERROR_TYPE_CHANGED` | breaking | The type of an error body changed |
 | `TYPE_REMOVED` / `TYPE_ADDED` | breaking / non-breaking | A generated type disappeared or appeared |
 | `TYPE_KIND_CHANGED` | breaking | Interface, type alias and enum changed into one another |
 | `TYPE_ALIAS_CHANGED` | breaking | A type alias now means something else |

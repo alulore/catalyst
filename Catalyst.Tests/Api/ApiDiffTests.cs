@@ -58,7 +58,8 @@ public class ApiDiffTests
         string? body = null,
         string response = """{ "type": "string" }""",
         string path = "/t",
-        string operationId = "doIt"
+        string operationId = "doIt",
+        string errors = ""
     )
     {
         string requestBody =
@@ -68,13 +69,16 @@ public class ApiDiffTests
         Paths(root)[path] = Json(
             $$"""
             { "{{method}}": { "operationId": "{{operationId}}", "parameters": {{parameters}}, {{requestBody}}
-              "responses": { "200": { "description": "ok", "content": { "application/json": { "schema": {{response}} } } } } } }
+              "responses": { "200": { "description": "ok", "content": { "application/json": { "schema": {{response}} } } }{{errors}} } } }
             """
         );
     }
 
     private static string Query(string name, bool required = false, string type = "string") =>
         $$"""{ "name": "{{name}}", "in": "query", "required": {{(required ? "true" : "false")}}, "schema": { "type": "{{type}}" } }""";
+
+    private static string Error(string status, string type) =>
+        $$""", "{{status}}": { "description": "no", "content": { "application/json": { "schema": { "type": "{{type}}" } } } }""";
 
     private static string JsonBody(string schema) =>
         $$""" "application/json": { "schema": {{schema}} } """;
@@ -190,6 +194,24 @@ public class ApiDiffTests
                 r => AddOperation(r),
                 r => AddOperation(r, response: """{ "type": "integer" }"""),
                 "breaking:RESPONSE_TYPE_CHANGED"
+            ),
+            new(
+                "error body added",
+                r => AddOperation(r),
+                r => AddOperation(r, errors: Error("404", "string")),
+                "non-breaking:ERROR_TYPE_ADDED"
+            ),
+            new(
+                "error body removed",
+                r => AddOperation(r, errors: Error("404", "string")),
+                r => AddOperation(r),
+                "breaking:ERROR_TYPE_REMOVED"
+            ),
+            new(
+                "error body type changed",
+                r => AddOperation(r, errors: Error("404", "string")),
+                r => AddOperation(r, errors: Error("404", "integer")),
+                "breaking:ERROR_TYPE_CHANGED"
             ),
             new(
                 "type removed",

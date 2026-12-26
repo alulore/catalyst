@@ -7,6 +7,7 @@ namespace Catalyst.Tests.TypeScript;
 /// <summary>
 /// Proves the snapshots are real TypeScript: every snapshot must compile with tsc --strict, and the
 /// compiled clients are exercised against a stubbed fetch (runtime/*.test.mjs, run by node:test).
+/// The files in types/ are code written against a client: the compiler must accept it, and reject the lines marked @ts-expect-error.
 /// Needs node on PATH and the pinned TypeScript compiler (see TypeScriptToolchain); nothing is installed or written inside the repo.
 /// </summary>
 [Collection("TypeScript")]
@@ -120,15 +121,19 @@ public sealed class TypeScriptToolchain : IAsyncLifetime
 
     private static void CopyProject(string source, string target)
     {
-        Directory.CreateDirectory(Path.Combine(target, "runtime"));
+        Directory.CreateDirectory(target);
         foreach (string file in new[] { "package.json", "tsconfig.json" })
         {
             File.Copy(Path.Combine(source, file), Path.Combine(target, file));
         }
 
-        foreach (string file in Directory.GetFiles(Path.Combine(source, "runtime")))
+        foreach (string folder in new[] { "runtime", "types" })
         {
-            File.Copy(file, Path.Combine(target, "runtime", Path.GetFileName(file)));
+            Directory.CreateDirectory(Path.Combine(target, folder));
+            foreach (string file in Directory.GetFiles(Path.Combine(source, folder)))
+            {
+                File.Copy(file, Path.Combine(target, folder, Path.GetFileName(file)));
+            }
         }
     }
 

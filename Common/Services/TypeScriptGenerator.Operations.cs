@@ -149,6 +149,7 @@ internal sealed partial class TypeScriptGenerator
             ResponseSchema = response.Schema,
             ResponseIsBinary = response.Binary,
             ResponseMediaType = response.MediaType,
+            ErrorSelections = SelectErrors(operation),
             OperationId = string.IsNullOrWhiteSpace(operation.OperationId)
                 ? null
                 : operation.OperationId,
@@ -731,6 +732,13 @@ internal sealed partial class TypeScriptGenerator
             parts.Add("responseType: \"blob\"");
         }
 
+        if (operation.Errors.Count > 0)
+        {
+            parts.Add(
+                $"errorStatuses: [{string.Join(", ", operation.Errors.Select(e => TypeScriptNaming.StringLiteral(e.Status)))}]"
+            );
+        }
+
         parts.Add("headers");
         parts.Add("signal");
 
@@ -762,6 +770,15 @@ internal sealed partial class TypeScriptGenerator
         public string? ResponseMediaType { get; init; }
         public List<string> RequestRefs { get; set; } = [];
         public List<string> ResponseRefs { get; set; } = [];
+        public List<ErrorSelection> ErrorSelections { get; init; } = [];
+        public List<ApiErrorResponse> Errors { get; } = [];
+        public List<string> ErrorRefs { get; } = [];
+        public string? ErrorType { get; set; }
+
+        public string ResultTypeArguments =>
+            ErrorType == null ? ReturnType : $"{ReturnType}, {ErrorType}";
+
+        public string ResultType => $"ApiResult<{ResultTypeArguments}>";
     }
 
     private sealed class ParameterInfo

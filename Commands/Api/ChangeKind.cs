@@ -19,6 +19,9 @@ internal static class ChangeKind
     public const string BodyTypeChanged = "BODY_TYPE_CHANGED";
     public const string BodyMediaTypeChanged = "BODY_MEDIA_TYPE_CHANGED";
     public const string ResponseTypeChanged = "RESPONSE_TYPE_CHANGED";
+    public const string ErrorTypeRemoved = "ERROR_TYPE_REMOVED";
+    public const string ErrorTypeAdded = "ERROR_TYPE_ADDED";
+    public const string ErrorTypeChanged = "ERROR_TYPE_CHANGED";
     public const string TypeRemoved = "TYPE_REMOVED";
     public const string TypeAdded = "TYPE_ADDED";
     public const string TypeKindChanged = "TYPE_KIND_CHANGED";

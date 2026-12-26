@@ -11,7 +11,7 @@ export interface ProblemDetail<T = Record<string, unknown>> {
     extensions?: T;
 }
 
-export type ApiResult<T> = { data: T; error: null } | { data: null; error: ProblemDetail };
+export type ApiResult<T, E extends ProblemDetail = ProblemDetail> = { data: T; error: null } | { data: null; error: E };
 
 export interface ClientOptions {
     baseUrl?: string;
@@ -24,6 +24,7 @@ export interface RequestOptions {
     params?: Record<string, string | number | boolean | (string | number | boolean)[] | undefined>;
     body?: unknown;
     responseType?: "blob";
+    errorStatuses?: string[];
     headers?: Record<string, string>;
     signal?: AbortSignal;
 }
@@ -151,6 +152,12 @@ export interface Error_2 {
     title?: string;
 }
 
+/**
+ * An error of an operation that describes its error bodies per HTTP status.
+ * Check status, then body: body is undefined when the server answered with something the API does not describe.
+ */
+export type OperationError<TBodies extends object, TOther = undefined> = (ProblemDetail & { body?: TOther }) | { [S in keyof TBodies]: ProblemDetail & { status: S; body: TBodies[S] } }[keyof TBodies];
+
 export interface RedoclyMuseumApiClient {
     get: Get;
     post: Post;
@@ -159,27 +166,27 @@ export interface RedoclyMuseumApiClient {
 }
 
 export interface Get {
-    museumHours(startDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumHours>>;
+    museumHours(startDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumHours, OperationError<{ 400: Error_2; 404: Error_2 }>>>;
 
-    listSpecialEvents(startDate?: string, endDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEventCollection>>;
+    listSpecialEvents(startDate?: string, endDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEventCollection, OperationError<{ 400: Error_2; 404: Error_2 }>>>;
 
-    specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent>>;
+    specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>>;
 
-    ticketCode(ticketId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob>>;
+    ticketCode(ticketId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob, OperationError<{ 400: Error_2; 404: Error_2 }>>>;
 }
 
 export interface Post {
-    createSpecialEvent(body: SpecialEvent, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent>>;
+    createSpecialEvent(body: SpecialEvent, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>>;
 
-    buyMuseumTickets(body: BuyMuseumTickets, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumTicketsConfirmation>>;
+    buyMuseumTickets(body: BuyMuseumTickets, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumTicketsConfirmation, OperationError<{ 400: Error_2; 404: Error_2 }>>>;
 }
 
 export interface Patch {
-    updateSpecialEvent(eventId: string, body: SpecialEventFields, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent>>;
+    updateSpecialEvent(eventId: string, body: SpecialEventFields, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>>;
 }
 
 export interface Delete {
-    specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: Error_2; 401: Error_2; 404: Error_2 }>>>;
 }
 
 export function createClient(options: ClientOptions = {}): RedoclyMuseumApiClient {
@@ -188,7 +195,7 @@ export function createClient(options: ClientOptions = {}): RedoclyMuseumApiClien
     const headers = options.headers || {};
     const timeoutMs = options.timeoutMs;
 
-    async function request<T>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T>> {
+    async function request<T, E extends ProblemDetail = ProblemDetail>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T, E>> {
         let url = baseUrl.replace(/\/+$/, "") + path;
         if (init?.params) {
             const search = new URLSearchParams();
@@ -237,24 +244,27 @@ export function createClient(options: ClientOptions = {}): RedoclyMuseumApiClien
 
         if (!response.ok) {
             const errorText = await response.text().catch(() => "");
-            let problemDetail: ProblemDetail = { status: response.status, title: response.statusText };
+            let problemDetail: ProblemDetail & { body?: unknown } = { status: response.status, title: response.statusText };
             try {
                 const parsed = JSON.parse(errorText);
                 if (parsed && typeof parsed === "object") {
-                    const { type, title, status, detail, instance, ...rest } = parsed;
+                    const { type, title, status: _, detail, instance, ...rest } = parsed;
                     problemDetail = {
                         type,
                         title: title || response.statusText,
-                        status: status || response.status,
+                        status: response.status,
                         detail: detail || errorText,
                         instance,
                         extensions: Object.keys(rest).length > 0 ? rest : undefined,
                     };
                 }
+                if (init?.errorStatuses?.some((s) => s === String(response.status) || s === `${Math.floor(response.status / 100)}XX` || s === "default")) {
+                    problemDetail.body = parsed;
+                }
             } catch {
                 problemDetail = { status: response.status, title: response.statusText, detail: errorText || `HTTP ${response.status}` };
             }
-            return { data: null, error: problemDetail };
+            return { data: null, error: problemDetail as E };
         }
 
         if (init?.responseType === "blob") {
@@ -283,56 +293,56 @@ export function createClient(options: ClientOptions = {}): RedoclyMuseumApiClien
             /**
              * Get museum hours
              */
-            async museumHours(startDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumHours>> {
-                return request<MuseumHours>('/museum-hours', 'GET', { params: { startDate, page, limit }, headers, signal });
+            async museumHours(startDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumHours, OperationError<{ 400: Error_2; 404: Error_2 }>>> {
+                return request<MuseumHours, OperationError<{ 400: Error_2; 404: Error_2 }>>('/museum-hours', 'GET', { params: { startDate, page, limit }, errorStatuses: ["400", "404"], headers, signal });
             },
             /**
              * List special events
              */
-            async listSpecialEvents(startDate?: string, endDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEventCollection>> {
-                return request<SpecialEventCollection>('/special-events', 'GET', { params: { startDate, endDate, page, limit }, headers, signal });
+            async listSpecialEvents(startDate?: string, endDate?: string, page?: number, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEventCollection, OperationError<{ 400: Error_2; 404: Error_2 }>>> {
+                return request<SpecialEventCollection, OperationError<{ 400: Error_2; 404: Error_2 }>>('/special-events', 'GET', { params: { startDate, endDate, page, limit }, errorStatuses: ["400", "404"], headers, signal });
             },
             /**
              * Get special event
              */
-            async specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent>> {
-                return request<SpecialEvent>(`/special-events/${encodeURIComponent(eventId)}`, 'GET', { headers, signal });
+            async specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>> {
+                return request<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>(`/special-events/${encodeURIComponent(eventId)}`, 'GET', { errorStatuses: ["400", "404"], headers, signal });
             },
             /**
              * Get ticket QR code
              */
-            async ticketCode(ticketId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob>> {
-                return request<Blob>(`/tickets/${encodeURIComponent(ticketId)}/qr`, 'GET', { responseType: "blob", headers, signal });
+            async ticketCode(ticketId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob, OperationError<{ 400: Error_2; 404: Error_2 }>>> {
+                return request<Blob, OperationError<{ 400: Error_2; 404: Error_2 }>>(`/tickets/${encodeURIComponent(ticketId)}/qr`, 'GET', { responseType: "blob", errorStatuses: ["400", "404"], headers, signal });
             },
         },
         post: {
             /**
              * Create special events
              */
-            async createSpecialEvent(body: SpecialEvent, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent>> {
-                return request<SpecialEvent>('/special-events', 'POST', { body, headers, signal });
+            async createSpecialEvent(body: SpecialEvent, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>> {
+                return request<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>('/special-events', 'POST', { body, errorStatuses: ["400", "404"], headers, signal });
             },
             /**
              * Buy museum tickets
              */
-            async buyMuseumTickets(body: BuyMuseumTickets, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumTicketsConfirmation>> {
-                return request<MuseumTicketsConfirmation>('/tickets', 'POST', { body, headers, signal });
+            async buyMuseumTickets(body: BuyMuseumTickets, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<MuseumTicketsConfirmation, OperationError<{ 400: Error_2; 404: Error_2 }>>> {
+                return request<MuseumTicketsConfirmation, OperationError<{ 400: Error_2; 404: Error_2 }>>('/tickets', 'POST', { body, errorStatuses: ["400", "404"], headers, signal });
             },
         },
         patch: {
             /**
              * Update special event
              */
-            async updateSpecialEvent(eventId: string, body: SpecialEventFields, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent>> {
-                return request<SpecialEvent>(`/special-events/${encodeURIComponent(eventId)}`, 'PATCH', { body, headers, signal });
+            async updateSpecialEvent(eventId: string, body: SpecialEventFields, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>> {
+                return request<SpecialEvent, OperationError<{ 400: Error_2; 404: Error_2 }>>(`/special-events/${encodeURIComponent(eventId)}`, 'PATCH', { body, errorStatuses: ["400", "404"], headers, signal });
             },
         },
         delete: {
             /**
              * Delete special event
              */
-            async specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/special-events/${encodeURIComponent(eventId)}`, 'DELETE', { headers, signal });
+            async specialEvent(eventId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: Error_2; 401: Error_2; 404: Error_2 }>>> {
+                return request<void, OperationError<{ 400: Error_2; 401: Error_2; 404: Error_2 }>>(`/special-events/${encodeURIComponent(eventId)}`, 'DELETE', { errorStatuses: ["400", "401", "404"], headers, signal });
             },
         },
     };

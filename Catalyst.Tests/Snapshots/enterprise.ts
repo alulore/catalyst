@@ -11,7 +11,7 @@ export interface ProblemDetail<T = Record<string, unknown>> {
     extensions?: T;
 }
 
-export type ApiResult<T> = { data: T; error: null } | { data: null; error: ProblemDetail };
+export type ApiResult<T, E extends ProblemDetail = ProblemDetail> = { data: T; error: null } | { data: null; error: E };
 
 export interface ClientOptions {
     baseUrl?: string;
@@ -178,7 +178,7 @@ export function createClient(options: ClientOptions = {}): EnterpriseApiClient {
     const headers = options.headers || {};
     const timeoutMs = options.timeoutMs;
 
-    async function request<T>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T>> {
+    async function request<T, E extends ProblemDetail = ProblemDetail>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T, E>> {
         let url = baseUrl.replace(/\/+$/, "") + path;
         if (init?.params) {
             const search = new URLSearchParams();
@@ -231,11 +231,11 @@ export function createClient(options: ClientOptions = {}): EnterpriseApiClient {
             try {
                 const parsed = JSON.parse(errorText);
                 if (parsed && typeof parsed === "object") {
-                    const { type, title, status, detail, instance, ...rest } = parsed;
+                    const { type, title, status: _, detail, instance, ...rest } = parsed;
                     problemDetail = {
                         type,
                         title: title || response.statusText,
-                        status: status || response.status,
+                        status: response.status,
                         detail: detail || errorText,
                         instance,
                         extensions: Object.keys(rest).length > 0 ? rest : undefined,
@@ -244,7 +244,7 @@ export function createClient(options: ClientOptions = {}): EnterpriseApiClient {
             } catch {
                 problemDetail = { status: response.status, title: response.statusText, detail: errorText || `HTTP ${response.status}` };
             }
-            return { data: null, error: problemDetail };
+            return { data: null, error: problemDetail as E };
         }
 
         const text = await response.text();

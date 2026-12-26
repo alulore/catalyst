@@ -173,6 +173,43 @@ describe("responses", () => {
     });
 });
 
+describe("described errors", () => {
+    const reserve = async (response) => {
+        let error;
+        await withFetch(() => response, async () => {
+            error = (await createClient().post.reserveItem("1")).error;
+        });
+        return error;
+    };
+
+    it("keeps the body of a described status next to the problem fields", async () => {
+        const error = await reserve(jsonResponse({ title: "Invalid", status: "error", fields: { name: ["empty"] } }, 400));
+
+        assert.equal(error.title, "Invalid");
+        assert.equal(error.status, 400);
+        assert.deepEqual(error.extensions, { fields: { name: ["empty"] } });
+        assert.deepEqual(error.body, { title: "Invalid", status: "error", fields: { name: ["empty"] } });
+    });
+
+    it("matches a status range", async () => {
+        assert.deepEqual((await reserve(jsonResponse({ href: "/status" }, 503))).body, { href: "/status" });
+    });
+
+    it("matches every status when the spec describes a default error", async () => {
+        await withFetch(() => jsonResponse({ href: "/help" }, 418), async () => {
+            const { error } = await createClient().get.successAndDefault();
+            assert.deepEqual(error.body, { href: "/help" });
+        });
+    });
+
+    it("has no body for an undescribed status or a body that is not JSON", async () => {
+        assert.equal("body" in (await reserve(jsonResponse({ any: 1 }, 409))), false);
+        const proxyPage = await reserve(textResponse("<html>", 404, "text/html"));
+        assert.equal("body" in proxyPage, false);
+        assert.equal(proxyPage.detail, "<html>");
+    });
+});
+
 describe("timeouts", () => {
     // A fetch that never answers on its own and rejects when its signal aborts. Like a real pending request it keeps the
     // event loop alive (AbortSignal.timeout's own timer is unref'd, so without this node:test sees the loop drain and cancels the test).

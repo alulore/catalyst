@@ -91,6 +91,19 @@ public class ApiCommandTests
             .Select(t => t.GetProperty("name").GetString())
             .ShouldBe(["Base", "Derived"]);
 
+        CommandRun errors = Api("show", "post.reserveItem", "--source", EdgeCases);
+
+        errors.Output.ShouldContain(
+            "Promise<ApiResult<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>>",
+            Case.Sensitive
+        );
+        errors.Output.ShouldContain(
+            "Error 400: ReserveItemError400 (application/problem+json)",
+            Case.Sensitive
+        );
+        errors.Output.ShouldContain("Error 5XX: Links_Self (application/json)", Case.Sensitive);
+        errors.Output.ShouldContain("export interface MissingError", Case.Sensitive);
+
         CommandRun text = Api("show", "get.serch", "--source", EdgeCases);
         JsonElement root2 = ParseJson(Api("show", "get.serch", "--source", EdgeCases, "--json"));
 

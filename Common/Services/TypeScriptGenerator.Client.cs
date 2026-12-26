@@ -45,7 +45,7 @@ internal sealed partial class TypeScriptGenerator
                     }
                 }
 
-                method.Returns("Promise<ApiResult<" + operation.ReturnType + ">>").EndMethod();
+                method.Returns($"Promise<{operation.ResultType}>").EndMethod();
             }
 
             verbInterface.EndInterface();
@@ -103,11 +103,12 @@ internal sealed partial class TypeScriptGenerator
                 b.Function("request", f =>
                     f.AsyncModifier()
                         .Generic("T")
+                        .Generic("E", "ProblemDetail", "ProblemDetail")
                         .Parameter("path", "string")
                         .Parameter("method", "string")
                         .Parameter("init", "RequestOptions")
                         .Nullable()
-                        .Returns("Promise<ApiResult<T>>")
+                        .Returns("Promise<ApiResult<T, E>>")
                         .Body(EmitRequestFunction)
                 );
                 b.BlankLine();
@@ -271,41 +272,6 @@ internal sealed partial class TypeScriptGenerator
         req.Line("});");
     }
 
-    private static void EmitErrorResponse(BodyBuilder<TypeScript> err)
-    {
-        err.Const("errorText", (CodeType?)null, "await response.text().catch(() => \"\")");
-        err.Var(
-            "problemDetail",
-            "ProblemDetail",
-            "{ status: response.status, title: response.statusText }"
-        );
-        err.Try(t =>
-            {
-                t.Const("parsed", (CodeType?)null, "JSON.parse(errorText)");
-                t.If("parsed && typeof parsed === \"object\"", parsed =>
-                {
-                    parsed.Line(
-                        "const { type, title, status, detail, instance, ...rest } = parsed;"
-                    );
-                    parsed.Line("problemDetail = {");
-                    parsed.Line("    type,");
-                    parsed.Line("    title: title || response.statusText,");
-                    parsed.Line("    status: status || response.status,");
-                    parsed.Line("    detail: detail || errorText,");
-                    parsed.Line("    instance,");
-                    parsed.Line("    extensions: Object.keys(rest).length > 0 ? rest : undefined,");
-                    parsed.Line("};");
-                });
-            })
-            .Catch(null, c =>
-            {
-                c.Line(
-                    "problemDetail = { status: response.status, title: response.statusText, detail: errorText || `HTTP ${response.status}` };"
-                );
-            });
-        err.Return("{ data: null, error: problemDetail }");
-    }
-
     /// <summary>Only JSON is parsed. A response without a content-type is parsed when it happens to be JSON.</summary>
     private void EmitSuccessResponse(BodyBuilder<TypeScript> req)
     {
@@ -378,10 +344,10 @@ internal sealed partial class TypeScriptGenerator
             }
         }
 
-        m.Returns($"Promise<ApiResult<{operation.ReturnType}>>");
+        m.Returns($"Promise<{operation.ResultType}>");
         m.Body(fn =>
             fn.Return(
-                $"request<{operation.ReturnType}>({BuildUrl(operation)}, '{operation.HttpMethod.ToUpperInvariant()}'{BuildInitArgument(operation)})"
+                $"request<{operation.ResultTypeArguments}>({BuildUrl(operation)}, '{operation.HttpMethod.ToUpperInvariant()}'{BuildInitArgument(operation)})"
             )
         );
     }
@@ -451,7 +417,7 @@ internal sealed partial class TypeScriptGenerator
     {
         List<SignatureParameter> signature = BuildSignature(operation);
         string signatureText =
-            $"{operation.MethodName}({string.Join(", ", signature.Select(p => $"{p.Name}{(p.Optional ? "?" : string.Empty)}: {p.Type}"))}): Promise<ApiResult<{operation.ReturnType}>>";
+            $"{operation.MethodName}({string.Join(", ", signature.Select(p => $"{p.Name}{(p.Optional ? "?" : string.Empty)}: {p.Type}"))}): Promise<{operation.ResultType}>";
 
         List<ApiParameter> parameters = operation
             .PathParams.Concat(operation.QueryParams.Where(p => p.Required))
@@ -480,6 +446,7 @@ internal sealed partial class TypeScriptGenerator
             .Concat(operation.QueryParams.SelectMany(p => p.References))
             .Concat(operation.RequestRefs)
             .Concat(operation.ResponseRefs)
+            .Concat(operation.ErrorRefs)
             .Distinct()
             .ToList();
 
@@ -498,7 +465,10 @@ internal sealed partial class TypeScriptGenerator
             body,
             new ApiResponse(operation.ReturnType, operation.ResponseMediaType),
             referenced
-        );
+        )
+        {
+            Errors = operation.Errors,
+        };
     }
 
     /// <summary>Helpers that turn an object into form data or a query-style string, for the encodings the spec uses. Blobs become files, arrays repeat the field, objects are sent as JSON text.</summary>
