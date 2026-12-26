@@ -71,11 +71,11 @@
         { "role": "call", "text": "catalyst.show_operation { operation: \"GET /pets/{petId}\", client: \"Petstore\" }" },
         {
           "role": "output",
-          "text": "GET /pets/{petId}\nGet one pet\n\nCall:\n  client.get.pet(petId: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Pet>>\n\nParameters:\n  NAME   WIRE   IN    REQUIRED  TYPE    DESCRIPTION\n  petId  petId  path  required  number\n\nResponse: Pet (application/json)\n\nTypes:\nexport interface Pet {\n    id: number;\n    name: string;\n    tag?: string;\n}"
+          "text": "GET /pets/{petId}\nGet one pet\n\nCall:\n  client.get.pet(args: { petId: number; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Pet>>\n\nParameters:\n  NAME   WIRE   IN    REQUIRED  TYPE    DESCRIPTION\n  petId  petId  path  required  number\n\nResponse: Pet (application/json)\n\nTypes:\nexport interface Pet {\n    id: number;\n    name: string;\n    tag?: string;\n}"
         },
         {
           "role": "reply",
-          "text": "`client.get.pet(petId)` returns an `ApiResult<Pet>`. I'll call it from the page, show the name, and show the tag only when the API sends one. First, a check that the client is current."
+          "text": "`client.get.pet({ petId })` returns an `ApiResult<Pet>`. I'll call it from the page, show the name, and show the tag only when the API sends one. First, a check that the client is current."
         },
         { "role": "call", "text": "catalyst.generate_clients { check: true }" },
         { "role": "output", "text": "Petstore  upToDate  D:\\shop\\api\\Petstore.ts" },
