@@ -293,7 +293,7 @@ internal sealed partial class TypeScriptGenerator
 
     /// <summary>
     /// Only separator-delimited names are normalized ("user-id" becomes "userId"); names that are already camelCase stay
-    /// untouched, since the library's ToCamelCase would lowercase the inner capital. A name that is taken (by another
+    /// untouched, so "userID" does not become "userId". A name that is taken (by another
     /// parameter or by the method's own parameters) gets its location as a prefix, so "id" in the query becomes
     /// "queryId". The wire name is untouched.
     /// </summary>

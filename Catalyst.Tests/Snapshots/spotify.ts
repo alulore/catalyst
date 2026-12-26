@@ -790,16 +790,16 @@ export interface FollowArtistsUsersRequest {
     ids: string[];
 }
 
-export interface TransferAusersPlaybackRequest {
+export interface TransferAUsersPlaybackRequest {
     device_ids: string[];
     play?: boolean;
 }
 
-export interface GetAusersAvailableDevicesResponse {
+export interface GetAUsersAvailableDevicesResponse {
     devices: DeviceObject[];
 }
 
-export interface StartAusersPlaybackRequest {
+export interface StartAUsersPlaybackRequest {
     context_uri?: string;
     offset?: Record<string, unknown>;
     position_ms?: number;
@@ -984,7 +984,7 @@ export interface Get {
 
     theUsersCurrentlyPlayingTrack(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAusersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
+    aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAUsersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
     queue(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<QueueObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
@@ -1058,11 +1058,11 @@ export interface Put {
 
     followArtistsUsers(type: "artist" | "user", ids: string, body: FollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    transferAUsersPlayback(body: TransferAusersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
+    transferAUsersPlayback(body: TransferAUsersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
     pauseAUsersPlayback(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    startAUsersPlayback(body: StartAusersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
+    startAUsersPlayback(body: StartAUsersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
     setRepeatModeOnUsersPlayback(state: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
@@ -1408,8 +1408,8 @@ export function createClient(options: ClientOptions = {}): SpotifyWebApiClient {
             /**
              * Get Available Devices
              */
-            async aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAusersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
-                return request<GetAusersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/devices', 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
+            async aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAUsersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetAUsersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/devices', 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get the User's Queue
@@ -1622,7 +1622,7 @@ export function createClient(options: ClientOptions = {}): SpotifyWebApiClient {
             /**
              * Transfer Playback
              */
-            async transferAUsersPlayback(body: TransferAusersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+            async transferAUsersPlayback(body: TransferAUsersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
                 return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player', 'PUT', { body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
@@ -1634,7 +1634,7 @@ export function createClient(options: ClientOptions = {}): SpotifyWebApiClient {
             /**
              * Start/Resume Playback
              */
-            async startAUsersPlayback(body: StartAusersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+            async startAUsersPlayback(body: StartAUsersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
                 return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/play', 'PUT', { params: { device_id: deviceId }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**

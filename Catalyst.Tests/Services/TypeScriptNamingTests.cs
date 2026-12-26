@@ -45,6 +45,9 @@ public class TypeScriptNamingTests
                 ("user-permissions-list", "UserPermissionsList"),
                 ("", "Unknown"),
                 ("API", "Api"),
+                ("getHTTPStatus", "GetHttpStatus"),
+                ("getAUser", "GetAUser"),
+                ("catalog.items.list", "CatalogItemsList"),
             ]
         );
 

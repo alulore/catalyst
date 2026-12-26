@@ -21,7 +21,24 @@ irm https://downloads.alulore.com/tools/catalyst.ps1 | iex
 
 Upgrade with `toolkit upgrade catalyst`. The install also registers the `catalyst` MCP server and the `catalyst` skill for OpenCode, Claude Code and Codex, so agents can use Catalyst without further setup.
 
-## Breaking change in this version
+## Breaking changes
+
+### After 0.8.0
+
+Acronyms, single letters and dots in an operationId, schema property or API title now count as separate words in generated names:
+
+| In the spec | Before | Now |
+| --- | --- | --- |
+| `getHTTPStatus` | `httpstatus`, `GetHttpstatusResponse` | `httpStatus`, `GetHttpStatusResponse` |
+| `getAUser` | `auser`, `GetAuserResponse` | `aUser`, `GetAUserResponse` |
+| `catalog.items.list` | `catalog_items_list` | `catalogItemsList` |
+| title `My API v1.2` | `MyApiV1_2Client` | `MyApiV12Client` |
+
+Types named by the spec itself (`components/schemas`) and names of plain words keep their name.
+
+`error.status` is now always the HTTP status, also when the body has a `status` of its own (see [Errors](#errors)).
+
+### 0.8.0
 
 Generated method names are now **always camelCase**, also when they come from an operationId:
 `ListItems` is `listItems`, `FindPetsByStatus` is `findPetsByStatus`, `UpdatePet` under `put` is `updatePet`.
