@@ -20,11 +20,17 @@
   "platforms": {
     "linux-x64": {
       "entrypoint": "catalyst",
-      "package": [{ "from": "dist/linux-x64/Catalyst", "to": "catalyst" }]
+      "package": [
+        { "from": "dist/linux-x64/Catalyst", "to": "catalyst" },
+        { "from": "skills", "to": "skills" }
+      ]
     },
     "linux-arm64": {
       "entrypoint": "catalyst",
-      "package": [{ "from": "dist/linux-arm64/Catalyst", "to": "catalyst" }]
+      "package": [
+        { "from": "dist/linux-arm64/Catalyst", "to": "catalyst" },
+        { "from": "skills", "to": "skills" }
+      ]
     }
   },
   "keep": "all",
