@@ -1,5 +1,10 @@
 # catalyst changelog
 
+## 0.9.1 — 2026-12-26
+### The agent skill on Linux
+Installing Catalyst with toolkit on Linux now gives your agents the catalyst skill, as it does on Windows.
+! The Linux packages include the skill folder
+
 ## 0.9.0 — 2026-12-26
 ### Typed API errors
 Your editor now knows the fields of the errors an API describes. Regenerating a client can rename methods and types.
