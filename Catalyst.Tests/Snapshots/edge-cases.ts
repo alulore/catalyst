@@ -11,7 +11,7 @@ export interface ProblemDetail<T = Record<string, unknown>> {
     extensions?: T;
 }
 
-export type ApiResult<T> = { data: T; error: null } | { data: null; error: ProblemDetail };
+export type ApiResult<T, E extends ProblemDetail = ProblemDetail> = { data: T; error: null } | { data: null; error: E };
 
 export interface ClientOptions {
     baseUrl?: string;
@@ -25,6 +25,7 @@ export interface RequestOptions {
     body?: unknown;
     bodyType?: "form" | "urlencoded" | "text";
     responseType?: "blob";
+    errorStatuses?: string[];
     headers?: Record<string, string>;
     signal?: AbortSignal;
 }
@@ -96,6 +97,21 @@ export interface CreateLoginRequest {
     remember?: boolean;
 }
 
+export interface ReserveItemError400 {
+    status?: string;
+    fields: Record<string, string[]>;
+}
+
+export interface MissingError {
+    missingId: string;
+}
+
+/**
+ * An error of an operation that describes its error bodies per HTTP status.
+ * Check status, then body: body is undefined when the server answered with something the API does not describe.
+ */
+export type OperationError<TBodies extends object, TOther = undefined> = (ProblemDetail & { body?: TOther }) | { [S in keyof TBodies]: ProblemDetail & { status: S; body: TBodies[S] } }[keyof TBodies];
+
 export interface EdgeCasesClient {
     post: Post;
     get: Get;
@@ -111,6 +127,10 @@ export interface Post {
     createUpload(body: CreateUploadRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
 
     createLogin(body: CreateLoginRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+
+    reserveItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>>;
+
+    releaseItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 404: MissingError }>>>;
 }
 
 export interface Get {
@@ -126,7 +146,7 @@ export interface Get {
 
     defaultOnly(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base>>;
 
-    successAndDefault(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base>>;
+    successAndDefault(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base, OperationError<{}, Links_Self>>>;
 
     avatar(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob>>;
 
@@ -185,7 +205,7 @@ export function createClient(options: ClientOptions = {}): EdgeCasesClient {
         return search;
     }
 
-    async function request<T>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T>> {
+    async function request<T, E extends ProblemDetail = ProblemDetail>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T, E>> {
         let url = baseUrl.replace(/\/+$/, "") + path;
         if (init?.params) {
             const search = new URLSearchParams();
@@ -247,24 +267,27 @@ export function createClient(options: ClientOptions = {}): EdgeCasesClient {
 
         if (!response.ok) {
             const errorText = await response.text().catch(() => "");
-            let problemDetail: ProblemDetail = { status: response.status, title: response.statusText };
+            let problemDetail: ProblemDetail & { body?: unknown } = { status: response.status, title: response.statusText };
             try {
                 const parsed = JSON.parse(errorText);
                 if (parsed && typeof parsed === "object") {
-                    const { type, title, status, detail, instance, ...rest } = parsed;
+                    const { type, title, status: _, detail, instance, ...rest } = parsed;
                     problemDetail = {
                         type,
                         title: title || response.statusText,
-                        status: status || response.status,
+                        status: response.status,
                         detail: detail || errorText,
                         instance,
                         extensions: Object.keys(rest).length > 0 ? rest : undefined,
                     };
                 }
+                if (init?.errorStatuses?.some((s) => s === String(response.status) || s === `${Math.floor(response.status / 100)}XX` || s === "default")) {
+                    problemDetail.body = parsed;
+                }
             } catch {
                 problemDetail = { status: response.status, title: response.statusText, detail: errorText || `HTTP ${response.status}` };
             }
-            return { data: null, error: problemDetail };
+            return { data: null, error: problemDetail as E };
         }
 
         if (init?.responseType === "blob") {
@@ -305,6 +328,12 @@ export function createClient(options: ClientOptions = {}): EdgeCasesClient {
             async createLogin(body: CreateLoginRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
                 return request<void>('/forms/login', 'POST', { body, bodyType: "urlencoded", headers, signal });
             },
+            async reserveItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>> {
+                return request<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>(`/reservations/${encodeURIComponent(id)}`, 'POST', { errorStatuses: ["400", "404", "5XX"], headers, signal });
+            },
+            async releaseItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 404: MissingError }>>> {
+                return request<void, OperationError<{ 404: MissingError }>>(`/releases/${encodeURIComponent(id)}`, 'POST', { errorStatuses: ["404"], headers, signal });
+            },
         },
         get: {
             /**
@@ -328,8 +357,8 @@ export function createClient(options: ClientOptions = {}): EdgeCasesClient {
             async defaultOnly(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base>> {
                 return request<Base>('/default-only', 'GET', { headers, signal });
             },
-            async successAndDefault(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base>> {
-                return request<Base>('/success-and-default', 'GET', { headers, signal });
+            async successAndDefault(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base, OperationError<{}, Links_Self>>> {
+                return request<Base, OperationError<{}, Links_Self>>('/success-and-default', 'GET', { errorStatuses: ["default"], headers, signal });
             },
             async avatar(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob>> {
                 return request<Blob>(`/avatars/${encodeURIComponent(id)}`, 'GET', { responseType: "blob", headers, signal });

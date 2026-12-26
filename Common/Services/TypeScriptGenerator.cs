@@ -40,6 +40,8 @@ internal sealed partial class TypeScriptGenerator
 
     private bool _usesBlobResponse;
 
+    private bool _describesErrors;
+
     /// <summary>Collects the declared type names a piece of generation refers to (see CaptureReferences).</summary>
     private readonly Stack<List<string>> _referenceScopes = new();
 
@@ -100,6 +102,7 @@ internal sealed partial class TypeScriptGenerator
             )
             .ToList();
         _usesBlobResponse = operations.Any(o => o.ResponseIsBinary);
+        _describesErrors = operations.Any(o => o.ErrorSelections.Count > 0);
 
         CodeBuilder<TypeScript> ts = new(new CodeBuilderOptions { BraceStyle = BraceStyle.KAndR });
         FileScope<TypeScript> file = ts.File("api.ts");
@@ -109,6 +112,7 @@ internal sealed partial class TypeScriptGenerator
         BuildRequestOptionsInterface(file);
         BuildSchemaInterfaces(file);
         BuildOperationTypeInterfaces(file, operations);
+        BuildErrorTypes(file, operations);
         BuildApiClientInterface(file, operations);
         BuildFactoryFunction(file, operations);
 
@@ -164,8 +168,8 @@ internal sealed partial class TypeScriptGenerator
             .EndInterface();
 
         file.TypeAlias(
-                "ApiResult<T>",
-                "{ data: T; error: null } | { data: null; error: ProblemDetail }"
+                "ApiResult<T, E extends ProblemDetail = ProblemDetail>",
+                "{ data: T; error: null } | { data: null; error: E }"
             )
             .Export()
             .EndTypeAlias();
@@ -240,6 +244,11 @@ internal sealed partial class TypeScriptGenerator
         if (_usesBlobResponse)
         {
             options.Property("responseType", "\"blob\"").Nullable().EndProperty();
+        }
+
+        if (_describesErrors)
+        {
+            options.Property("errorStatuses", "string[]").Nullable().EndProperty();
         }
 
         options.Property("headers", "Record<string, string>").Nullable().EndProperty();

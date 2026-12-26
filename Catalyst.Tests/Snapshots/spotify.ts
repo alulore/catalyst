@@ -11,7 +11,7 @@ export interface ProblemDetail<T = Record<string, unknown>> {
     extensions?: T;
 }
 
-export type ApiResult<T> = { data: T; error: null } | { data: null; error: ProblemDetail };
+export type ApiResult<T, E extends ProblemDetail = ProblemDetail> = { data: T; error: null } | { data: null; error: E };
 
 export interface ClientOptions {
     baseUrl?: string;
@@ -23,6 +23,7 @@ export interface ClientOptions {
 export interface RequestOptions {
     params?: Record<string, string | number | boolean | (string | number | boolean)[] | undefined>;
     body?: unknown;
+    errorStatuses?: string[];
     headers?: Record<string, string>;
     signal?: AbortSignal;
 }
@@ -887,6 +888,24 @@ export interface CreatePlaylistRequest {
     public?: boolean;
 }
 
+export interface UnauthorizedError {
+    error: ErrorObject;
+}
+
+export interface ForbiddenError {
+    error: ErrorObject;
+}
+
+export interface TooManyRequestsError {
+    error: ErrorObject;
+}
+
+/**
+ * An error of an operation that describes its error bodies per HTTP status.
+ * Check status, then body: body is undefined when the server answered with something the API does not describe.
+ */
+export type OperationError<TBodies extends object, TOther = undefined> = (ProblemDetail & { body?: TOther }) | { [S in keyof TBodies]: ProblemDetail & { status: S; body: TBodies[S] } }[keyof TBodies];
+
 export interface SpotifyWebApiClient {
     get: Get;
     delete: Delete;
@@ -895,187 +914,187 @@ export interface SpotifyWebApiClient {
 }
 
 export interface Get {
-    multipleAlbums(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAlbumsResponse>>;
+    multipleAlbums(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAlbumsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anAlbum(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AlbumObject>>;
+    anAlbum(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anAlbumsTracks(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedTrackObject>>;
+    anAlbumsTracks(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    multipleArtists(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleArtistsResponse>>;
+    multipleArtists(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleArtistsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anArtist(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ArtistObject>>;
+    anArtist(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ArtistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anArtistsAlbums(id: string, includeGroups?: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAlbumObject>>;
+    anArtistsAlbums(id: string, includeGroups?: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anArtistsRelatedArtists(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsRelatedArtistsResponse>>;
+    anArtistsRelatedArtists(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsRelatedArtistsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anArtistsTopTracks(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsTopTracksResponse>>;
+    anArtistsTopTracks(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsTopTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    audioAnalysis(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioAnalysisObject>>;
+    audioAnalysis(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioAnalysisObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    severalAudioFeatures(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralAudioFeaturesResponse>>;
+    severalAudioFeatures(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralAudioFeaturesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    audioFeatures(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioFeaturesObject>>;
+    audioFeatures(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioFeaturesObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    multipleAudiobooks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAudiobooksResponse>>;
+    multipleAudiobooks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAudiobooksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anAudiobook(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudiobookObject>>;
+    anAudiobook(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudiobookObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    audiobookChapters(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedChapterObject>>;
+    audiobookChapters(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedChapterObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    categories(country?: string, locale?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetCategoriesResponse>>;
+    categories(country?: string, locale?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetCategoriesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aCategory(categoryId: string, country?: string, locale?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CategoryObject>>;
+    aCategory(categoryId: string, country?: string, locale?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CategoryObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aCategoriesPlaylists(categoryId: string, country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject>>;
+    aCategoriesPlaylists(categoryId: string, country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    featuredPlaylists(country?: string, locale?: string, timestamp?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject>>;
+    featuredPlaylists(country?: string, locale?: string, timestamp?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    newReleases(country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetNewReleasesResponse>>;
+    newReleases(country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetNewReleasesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    severalChapters(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralChaptersResponse>>;
+    severalChapters(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralChaptersResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aChapter(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ChapterObject>>;
+    aChapter(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ChapterObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    multipleEpisodes(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleEpisodesResponse>>;
+    multipleEpisodes(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleEpisodesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    anEpisode(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<EpisodeObject>>;
+    anEpisode(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<EpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    availableMarkets(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAvailableMarketsResponse>>;
+    availableMarkets(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAvailableMarketsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    currentUsersProfile(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PrivateUserObject>>;
+    currentUsersProfile(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PrivateUserObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    usersSavedAlbums(limit?: number, offset?: number, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedAlbumObject>>;
+    usersSavedAlbums(limit?: number, offset?: number, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedAlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    checkUsersSavedAlbums(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>>;
+    checkUsersSavedAlbums(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    usersSavedAudiobooks(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAudiobookObject>>;
+    usersSavedAudiobooks(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAudiobookObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    checkUsersSavedAudiobooks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>>;
+    checkUsersSavedAudiobooks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    usersSavedEpisodes(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedEpisodeObject>>;
+    usersSavedEpisodes(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedEpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    checkUsersSavedEpisodes(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>>;
+    checkUsersSavedEpisodes(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    followed(type: "artist", after?: string, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetFollowedResponse>>;
+    followed(type: "artist", after?: string, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetFollowedResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    checkCurrentUserFollows(type: "artist" | "user", ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>>;
+    checkCurrentUserFollows(type: "artist" | "user", ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    informationAboutTheUsersCurrentPlayback(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject>>;
+    informationAboutTheUsersCurrentPlayback(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    theUsersCurrentlyPlayingTrack(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject>>;
+    theUsersCurrentlyPlayingTrack(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAusersAvailableDevicesResponse>>;
+    aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAusersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    queue(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<QueueObject>>;
+    queue(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<QueueObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    recentlyPlayed(limit?: number, after?: number, before?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CursorPagingPlayHistoryObject>>;
+    recentlyPlayed(limit?: number, after?: number, before?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CursorPagingPlayHistoryObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aListOfCurrentUsersPlaylists(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject>>;
+    aListOfCurrentUsersPlaylists(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    usersSavedShows(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedShowObject>>;
+    usersSavedShows(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedShowObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    checkUsersSavedShows(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>>;
+    checkUsersSavedShows(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    usersTopArtistsAndTracks(type: "artists" | "tracks", timeRange?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingObject & { items?: (ArtistObject | TrackObject)[] }>>;
+    usersTopArtistsAndTracks(type: "artists" | "tracks", timeRange?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingObject & { items?: (ArtistObject | TrackObject)[] }, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    usersSavedTracks(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedTrackObject>>;
+    usersSavedTracks(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    checkUsersSavedTracks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>>;
+    checkUsersSavedTracks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    playlist(playlistId: string, market?: string, fields?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject>>;
+    playlist(playlistId: string, market?: string, fields?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    checkIfUserFollowsPlaylist(playlistId: string, ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>>;
+    checkIfUserFollowsPlaylist(playlistId: string, ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    playlistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ImageObject[]>>;
+    playlistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ImageObject[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    playlistsTracks(playlistId: string, market?: string, fields?: string, limit?: number, offset?: number, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistTrackObject>>;
+    playlistsTracks(playlistId: string, market?: string, fields?: string, limit?: number, offset?: number, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    recommendations(seedArtists: string, seedGenres: string, seedTracks: string, limit?: number, market?: string, minAcousticness?: number, maxAcousticness?: number, targetAcousticness?: number, minDanceability?: number, maxDanceability?: number, targetDanceability?: number, minDurationMs?: number, maxDurationMs?: number, targetDurationMs?: number, minEnergy?: number, maxEnergy?: number, targetEnergy?: number, minInstrumentalness?: number, maxInstrumentalness?: number, targetInstrumentalness?: number, minKey?: number, maxKey?: number, targetKey?: number, minLiveness?: number, maxLiveness?: number, targetLiveness?: number, minLoudness?: number, maxLoudness?: number, targetLoudness?: number, minMode?: number, maxMode?: number, targetMode?: number, minPopularity?: number, maxPopularity?: number, targetPopularity?: number, minSpeechiness?: number, maxSpeechiness?: number, targetSpeechiness?: number, minTempo?: number, maxTempo?: number, targetTempo?: number, minTimeSignature?: number, maxTimeSignature?: number, targetTimeSignature?: number, minValence?: number, maxValence?: number, targetValence?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RecommendationsObject>>;
+    recommendations(seedArtists: string, seedGenres: string, seedTracks: string, limit?: number, market?: string, minAcousticness?: number, maxAcousticness?: number, targetAcousticness?: number, minDanceability?: number, maxDanceability?: number, targetDanceability?: number, minDurationMs?: number, maxDurationMs?: number, targetDurationMs?: number, minEnergy?: number, maxEnergy?: number, targetEnergy?: number, minInstrumentalness?: number, maxInstrumentalness?: number, targetInstrumentalness?: number, minKey?: number, maxKey?: number, targetKey?: number, minLiveness?: number, maxLiveness?: number, targetLiveness?: number, minLoudness?: number, maxLoudness?: number, targetLoudness?: number, minMode?: number, maxMode?: number, targetMode?: number, minPopularity?: number, maxPopularity?: number, targetPopularity?: number, minSpeechiness?: number, maxSpeechiness?: number, targetSpeechiness?: number, minTempo?: number, maxTempo?: number, targetTempo?: number, minTimeSignature?: number, maxTimeSignature?: number, targetTimeSignature?: number, minValence?: number, maxValence?: number, targetValence?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RecommendationsObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    recommendationGenres(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetRecommendationGenresResponse>>;
+    recommendationGenres(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetRecommendationGenresResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    search(q: string, type: ("album" | "artist" | "playlist" | "track" | "show" | "episode" | "audiobook")[], market?: string, limit?: number, offset?: number, includeExternal?: "audio", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SearchResponse>>;
+    search(q: string, type: ("album" | "artist" | "playlist" | "track" | "show" | "episode" | "audiobook")[], market?: string, limit?: number, offset?: number, includeExternal?: "audio", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SearchResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    multipleShows(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleShowsResponse>>;
+    multipleShows(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleShowsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aShow(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ShowObject>>;
+    aShow(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ShowObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    aShowsEpisodes(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedEpisodeObject>>;
+    aShowsEpisodes(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedEpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    severalTracks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralTracksResponse>>;
+    severalTracks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    track(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<TrackObject>>;
+    track(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<TrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    usersProfile(userId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PublicUserObject>>;
+    usersProfile(userId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PublicUserObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    listUsersPlaylists(userId: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject>>;
+    listUsersPlaylists(userId: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 }
 
 export interface Delete {
-    removeAlbumsUser(ids: string, body: RemoveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    removeAlbumsUser(ids: string, body: RemoveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    removeAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    removeAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    removeEpisodesUser(ids: string, body: RemoveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    removeEpisodesUser(ids: string, body: RemoveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    unfollowArtistsUsers(type: "artist" | "user", ids: string, body: UnfollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    unfollowArtistsUsers(type: "artist" | "user", ids: string, body: UnfollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    removeShowsUser(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    removeShowsUser(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    removeTracksUser(ids: string, body: RemoveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    removeTracksUser(ids: string, body: RemoveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    unfollowPlaylist(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    unfollowPlaylist(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    removeTracksPlaylist(playlistId: string, body: RemoveTracksPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RemoveTracksPlaylistResponse>>;
+    removeTracksPlaylist(playlistId: string, body: RemoveTracksPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RemoveTracksPlaylistResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 }
 
 export interface Put {
-    saveAlbumsUser(ids: string, body: SaveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    saveAlbumsUser(ids: string, body: SaveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    saveAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    saveAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    saveEpisodesUser(ids: string, body: SaveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    saveEpisodesUser(ids: string, body: SaveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    followArtistsUsers(type: "artist" | "user", ids: string, body: FollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    followArtistsUsers(type: "artist" | "user", ids: string, body: FollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    transferAUsersPlayback(body: TransferAusersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    transferAUsersPlayback(body: TransferAusersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    pauseAUsersPlayback(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    pauseAUsersPlayback(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    startAUsersPlayback(body: StartAusersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    startAUsersPlayback(body: StartAusersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    setRepeatModeOnUsersPlayback(state: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    setRepeatModeOnUsersPlayback(state: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    seekToPositionInCurrentlyPlayingTrack(positionMs: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    seekToPositionInCurrentlyPlayingTrack(positionMs: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    toggleShuffleForUsersPlayback(state: boolean, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    toggleShuffleForUsersPlayback(state: boolean, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    setVolumeForUsersPlayback(volumePercent: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    setVolumeForUsersPlayback(volumePercent: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    saveShowsUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    saveShowsUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    saveTracksUser(ids: string, body: SaveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    saveTracksUser(ids: string, body: SaveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    changePlaylistDetails(playlistId: string, body: ChangePlaylistDetailsRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    changePlaylistDetails(playlistId: string, body: ChangePlaylistDetailsRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    followPlaylist(playlistId: string, body: FollowPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    followPlaylist(playlistId: string, body: FollowPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    uploadCustomPlaylistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    uploadCustomPlaylistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    reorderOrReplacePlaylistsTracks(playlistId: string, body: ReorderOrReplacePlaylistsTracksRequest, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ReorderOrReplacePlaylistsTracksResponse>>;
+    reorderOrReplacePlaylistsTracks(playlistId: string, body: ReorderOrReplacePlaylistsTracksRequest, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ReorderOrReplacePlaylistsTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 }
 
 export interface Post {
-    skipUsersPlaybackToNextTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    skipUsersPlaybackToNextTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    skipUsersPlaybackToPreviousTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    skipUsersPlaybackToPreviousTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    addToQueue(uri: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    addToQueue(uri: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    addTracksToPlaylist(playlistId: string, body: AddTracksToPlaylistRequest, position?: number, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AddTracksToPlaylistResponse>>;
+    addTracksToPlaylist(playlistId: string, body: AddTracksToPlaylistRequest, position?: number, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AddTracksToPlaylistResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 
-    createPlaylist(userId: string, body: CreatePlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject>>;
+    createPlaylist(userId: string, body: CreatePlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>>;
 }
 
 export function createClient(options: ClientOptions = {}): SpotifyWebApiClient {
@@ -1084,7 +1103,7 @@ export function createClient(options: ClientOptions = {}): SpotifyWebApiClient {
     const headers = options.headers || {};
     const timeoutMs = options.timeoutMs;
 
-    async function request<T>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T>> {
+    async function request<T, E extends ProblemDetail = ProblemDetail>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T, E>> {
         let url = baseUrl.replace(/\/+$/, "") + path;
         if (init?.params) {
             const search = new URLSearchParams();
@@ -1133,24 +1152,27 @@ export function createClient(options: ClientOptions = {}): SpotifyWebApiClient {
 
         if (!response.ok) {
             const errorText = await response.text().catch(() => "");
-            let problemDetail: ProblemDetail = { status: response.status, title: response.statusText };
+            let problemDetail: ProblemDetail & { body?: unknown } = { status: response.status, title: response.statusText };
             try {
                 const parsed = JSON.parse(errorText);
                 if (parsed && typeof parsed === "object") {
-                    const { type, title, status, detail, instance, ...rest } = parsed;
+                    const { type, title, status: _, detail, instance, ...rest } = parsed;
                     problemDetail = {
                         type,
                         title: title || response.statusText,
-                        status: status || response.status,
+                        status: response.status,
                         detail: detail || errorText,
                         instance,
                         extensions: Object.keys(rest).length > 0 ? rest : undefined,
                     };
                 }
+                if (init?.errorStatuses?.some((s) => s === String(response.status) || s === `${Math.floor(response.status / 100)}XX` || s === "default")) {
+                    problemDetail.body = parsed;
+                }
             } catch {
                 problemDetail = { status: response.status, title: response.statusText, detail: errorText || `HTTP ${response.status}` };
             }
-            return { data: null, error: problemDetail };
+            return { data: null, error: problemDetail as E };
         }
 
         const text = await response.text();
@@ -1176,536 +1198,536 @@ export function createClient(options: ClientOptions = {}): SpotifyWebApiClient {
             /**
              * Get Several Albums
              */
-            async multipleAlbums(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAlbumsResponse>> {
-                return request<GetMultipleAlbumsResponse>('/albums', 'GET', { params: { ids, market }, headers, signal });
+            async multipleAlbums(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAlbumsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetMultipleAlbumsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/albums', 'GET', { params: { ids, market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Album
              */
-            async anAlbum(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AlbumObject>> {
-                return request<AlbumObject>(`/albums/${encodeURIComponent(id)}`, 'GET', { params: { market }, headers, signal });
+            async anAlbum(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<AlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/albums/${encodeURIComponent(id)}`, 'GET', { params: { market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Album Tracks
              */
-            async anAlbumsTracks(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedTrackObject>> {
-                return request<PagingSimplifiedTrackObject>(`/albums/${encodeURIComponent(id)}/tracks`, 'GET', { params: { market, limit, offset }, headers, signal });
+            async anAlbumsTracks(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSimplifiedTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/albums/${encodeURIComponent(id)}/tracks`, 'GET', { params: { market, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Several Artists
              */
-            async multipleArtists(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleArtistsResponse>> {
-                return request<GetMultipleArtistsResponse>('/artists', 'GET', { params: { ids }, headers, signal });
+            async multipleArtists(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleArtistsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetMultipleArtistsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/artists', 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Artist
              */
-            async anArtist(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ArtistObject>> {
-                return request<ArtistObject>(`/artists/${encodeURIComponent(id)}`, 'GET', { headers, signal });
+            async anArtist(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ArtistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<ArtistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/artists/${encodeURIComponent(id)}`, 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Artist's Albums
              */
-            async anArtistsAlbums(id: string, includeGroups?: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAlbumObject>> {
-                return request<PagingSimplifiedAlbumObject>(`/artists/${encodeURIComponent(id)}/albums`, 'GET', { params: { include_groups: includeGroups, market, limit, offset }, headers, signal });
+            async anArtistsAlbums(id: string, includeGroups?: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSimplifiedAlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/artists/${encodeURIComponent(id)}/albums`, 'GET', { params: { include_groups: includeGroups, market, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Artist's Related Artists
              */
-            async anArtistsRelatedArtists(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsRelatedArtistsResponse>> {
-                return request<GetAnArtistsRelatedArtistsResponse>(`/artists/${encodeURIComponent(id)}/related-artists`, 'GET', { headers, signal });
+            async anArtistsRelatedArtists(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsRelatedArtistsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetAnArtistsRelatedArtistsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/artists/${encodeURIComponent(id)}/related-artists`, 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Artist's Top Tracks
              */
-            async anArtistsTopTracks(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsTopTracksResponse>> {
-                return request<GetAnArtistsTopTracksResponse>(`/artists/${encodeURIComponent(id)}/top-tracks`, 'GET', { params: { market }, headers, signal });
+            async anArtistsTopTracks(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAnArtistsTopTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetAnArtistsTopTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/artists/${encodeURIComponent(id)}/top-tracks`, 'GET', { params: { market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Track's Audio Analysis
              */
-            async audioAnalysis(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioAnalysisObject>> {
-                return request<AudioAnalysisObject>(`/audio-analysis/${encodeURIComponent(id)}`, 'GET', { headers, signal });
+            async audioAnalysis(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioAnalysisObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<AudioAnalysisObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/audio-analysis/${encodeURIComponent(id)}`, 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Tracks' Audio Features
              */
-            async severalAudioFeatures(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralAudioFeaturesResponse>> {
-                return request<GetSeveralAudioFeaturesResponse>('/audio-features', 'GET', { params: { ids }, headers, signal });
+            async severalAudioFeatures(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralAudioFeaturesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetSeveralAudioFeaturesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/audio-features', 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Track's Audio Features
              */
-            async audioFeatures(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioFeaturesObject>> {
-                return request<AudioFeaturesObject>(`/audio-features/${encodeURIComponent(id)}`, 'GET', { headers, signal });
+            async audioFeatures(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudioFeaturesObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<AudioFeaturesObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/audio-features/${encodeURIComponent(id)}`, 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Several Audiobooks
              */
-            async multipleAudiobooks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAudiobooksResponse>> {
-                return request<GetMultipleAudiobooksResponse>('/audiobooks', 'GET', { params: { ids, market }, headers, signal });
+            async multipleAudiobooks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleAudiobooksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetMultipleAudiobooksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/audiobooks', 'GET', { params: { ids, market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get an Audiobook
              */
-            async anAudiobook(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudiobookObject>> {
-                return request<AudiobookObject>(`/audiobooks/${encodeURIComponent(id)}`, 'GET', { params: { market }, headers, signal });
+            async anAudiobook(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AudiobookObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<AudiobookObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/audiobooks/${encodeURIComponent(id)}`, 'GET', { params: { market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Audiobook Chapters
              */
-            async audiobookChapters(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedChapterObject>> {
-                return request<PagingSimplifiedChapterObject>(`/audiobooks/${encodeURIComponent(id)}/chapters`, 'GET', { params: { market, limit, offset }, headers, signal });
+            async audiobookChapters(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedChapterObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSimplifiedChapterObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/audiobooks/${encodeURIComponent(id)}/chapters`, 'GET', { params: { market, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Several Browse Categories
              */
-            async categories(country?: string, locale?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetCategoriesResponse>> {
-                return request<GetCategoriesResponse>('/browse/categories', 'GET', { params: { country, locale, limit, offset }, headers, signal });
+            async categories(country?: string, locale?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetCategoriesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetCategoriesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/browse/categories', 'GET', { params: { country, locale, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Single Browse Category
              */
-            async aCategory(categoryId: string, country?: string, locale?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CategoryObject>> {
-                return request<CategoryObject>(`/browse/categories/${encodeURIComponent(categoryId)}`, 'GET', { params: { country, locale }, headers, signal });
+            async aCategory(categoryId: string, country?: string, locale?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CategoryObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<CategoryObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/browse/categories/${encodeURIComponent(categoryId)}`, 'GET', { params: { country, locale }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Category's Playlists
              */
-            async aCategoriesPlaylists(categoryId: string, country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject>> {
-                return request<PagingFeaturedPlaylistObject>(`/browse/categories/${encodeURIComponent(categoryId)}/playlists`, 'GET', { params: { country, limit, offset }, headers, signal });
+            async aCategoriesPlaylists(categoryId: string, country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingFeaturedPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/browse/categories/${encodeURIComponent(categoryId)}/playlists`, 'GET', { params: { country, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Featured Playlists
              */
-            async featuredPlaylists(country?: string, locale?: string, timestamp?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject>> {
-                return request<PagingFeaturedPlaylistObject>('/browse/featured-playlists', 'GET', { params: { country, locale, timestamp, limit, offset }, headers, signal });
+            async featuredPlaylists(country?: string, locale?: string, timestamp?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingFeaturedPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingFeaturedPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/browse/featured-playlists', 'GET', { params: { country, locale, timestamp, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get New Releases
              */
-            async newReleases(country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetNewReleasesResponse>> {
-                return request<GetNewReleasesResponse>('/browse/new-releases', 'GET', { params: { country, limit, offset }, headers, signal });
+            async newReleases(country?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetNewReleasesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetNewReleasesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/browse/new-releases', 'GET', { params: { country, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Several Chapters
              */
-            async severalChapters(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralChaptersResponse>> {
-                return request<GetSeveralChaptersResponse>('/chapters', 'GET', { params: { ids, market }, headers, signal });
+            async severalChapters(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralChaptersResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetSeveralChaptersResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/chapters', 'GET', { params: { ids, market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get a Chapter
              */
-            async aChapter(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ChapterObject>> {
-                return request<ChapterObject>(`/chapters/${encodeURIComponent(id)}`, 'GET', { params: { market }, headers, signal });
+            async aChapter(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ChapterObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<ChapterObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/chapters/${encodeURIComponent(id)}`, 'GET', { params: { market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Several Episodes
              */
-            async multipleEpisodes(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleEpisodesResponse>> {
-                return request<GetMultipleEpisodesResponse>('/episodes', 'GET', { params: { ids, market }, headers, signal });
+            async multipleEpisodes(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleEpisodesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetMultipleEpisodesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/episodes', 'GET', { params: { ids, market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Episode
              */
-            async anEpisode(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<EpisodeObject>> {
-                return request<EpisodeObject>(`/episodes/${encodeURIComponent(id)}`, 'GET', { params: { market }, headers, signal });
+            async anEpisode(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<EpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<EpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/episodes/${encodeURIComponent(id)}`, 'GET', { params: { market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Available Markets
              */
-            async availableMarkets(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAvailableMarketsResponse>> {
-                return request<GetAvailableMarketsResponse>('/markets', 'GET', { headers, signal });
+            async availableMarkets(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAvailableMarketsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetAvailableMarketsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/markets', 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Current User's Profile
              */
-            async currentUsersProfile(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PrivateUserObject>> {
-                return request<PrivateUserObject>('/me', 'GET', { headers, signal });
+            async currentUsersProfile(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PrivateUserObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PrivateUserObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me', 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Saved Albums
              */
-            async usersSavedAlbums(limit?: number, offset?: number, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedAlbumObject>> {
-                return request<PagingSavedAlbumObject>('/me/albums', 'GET', { params: { limit, offset, market }, headers, signal });
+            async usersSavedAlbums(limit?: number, offset?: number, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedAlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSavedAlbumObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/albums', 'GET', { params: { limit, offset, market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Check User's Saved Albums
              */
-            async checkUsersSavedAlbums(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>> {
-                return request<boolean[]>('/me/albums/contains', 'GET', { params: { ids }, headers, signal });
+            async checkUsersSavedAlbums(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/albums/contains', 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Saved Audiobooks
              */
-            async usersSavedAudiobooks(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAudiobookObject>> {
-                return request<PagingSimplifiedAudiobookObject>('/me/audiobooks', 'GET', { params: { limit, offset }, headers, signal });
+            async usersSavedAudiobooks(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedAudiobookObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSimplifiedAudiobookObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/audiobooks', 'GET', { params: { limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Check User's Saved Audiobooks
              */
-            async checkUsersSavedAudiobooks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>> {
-                return request<boolean[]>('/me/audiobooks/contains', 'GET', { params: { ids }, headers, signal });
+            async checkUsersSavedAudiobooks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/audiobooks/contains', 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Saved Episodes
              */
-            async usersSavedEpisodes(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedEpisodeObject>> {
-                return request<PagingSavedEpisodeObject>('/me/episodes', 'GET', { params: { market, limit, offset }, headers, signal });
+            async usersSavedEpisodes(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedEpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSavedEpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/episodes', 'GET', { params: { market, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Check User's Saved Episodes
              */
-            async checkUsersSavedEpisodes(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>> {
-                return request<boolean[]>('/me/episodes/contains', 'GET', { params: { ids }, headers, signal });
+            async checkUsersSavedEpisodes(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/episodes/contains', 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Followed Artists
              */
-            async followed(type: "artist", after?: string, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetFollowedResponse>> {
-                return request<GetFollowedResponse>('/me/following', 'GET', { params: { type, after, limit }, headers, signal });
+            async followed(type: "artist", after?: string, limit?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetFollowedResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetFollowedResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/following', 'GET', { params: { type, after, limit }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Check If User Follows Artists or Users
              */
-            async checkCurrentUserFollows(type: "artist" | "user", ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>> {
-                return request<boolean[]>('/me/following/contains', 'GET', { params: { type, ids }, headers, signal });
+            async checkCurrentUserFollows(type: "artist" | "user", ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/following/contains', 'GET', { params: { type, ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Playback State
              */
-            async informationAboutTheUsersCurrentPlayback(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject>> {
-                return request<CurrentlyPlayingContextObject>('/me/player', 'GET', { params: { market, additional_types: additionalTypes }, headers, signal });
+            async informationAboutTheUsersCurrentPlayback(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<CurrentlyPlayingContextObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player', 'GET', { params: { market, additional_types: additionalTypes }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Currently Playing Track
              */
-            async theUsersCurrentlyPlayingTrack(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject>> {
-                return request<CurrentlyPlayingContextObject>('/me/player/currently-playing', 'GET', { params: { market, additional_types: additionalTypes }, headers, signal });
+            async theUsersCurrentlyPlayingTrack(market?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CurrentlyPlayingContextObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<CurrentlyPlayingContextObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/currently-playing', 'GET', { params: { market, additional_types: additionalTypes }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Available Devices
              */
-            async aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAusersAvailableDevicesResponse>> {
-                return request<GetAusersAvailableDevicesResponse>('/me/player/devices', 'GET', { headers, signal });
+            async aUsersAvailableDevices(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAusersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetAusersAvailableDevicesResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/devices', 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get the User's Queue
              */
-            async queue(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<QueueObject>> {
-                return request<QueueObject>('/me/player/queue', 'GET', { headers, signal });
+            async queue(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<QueueObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<QueueObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/queue', 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Recently Played Tracks
              */
-            async recentlyPlayed(limit?: number, after?: number, before?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CursorPagingPlayHistoryObject>> {
-                return request<CursorPagingPlayHistoryObject>('/me/player/recently-played', 'GET', { params: { limit, after, before }, headers, signal });
+            async recentlyPlayed(limit?: number, after?: number, before?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CursorPagingPlayHistoryObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<CursorPagingPlayHistoryObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/recently-played', 'GET', { params: { limit, after, before }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Current User's Playlists
              */
-            async aListOfCurrentUsersPlaylists(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject>> {
-                return request<PagingPlaylistObject>('/me/playlists', 'GET', { params: { limit, offset }, headers, signal });
+            async aListOfCurrentUsersPlaylists(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/playlists', 'GET', { params: { limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Saved Shows
              */
-            async usersSavedShows(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedShowObject>> {
-                return request<PagingSavedShowObject>('/me/shows', 'GET', { params: { limit, offset }, headers, signal });
+            async usersSavedShows(limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedShowObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSavedShowObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/shows', 'GET', { params: { limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Check User's Saved Shows
              */
-            async checkUsersSavedShows(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>> {
-                return request<boolean[]>('/me/shows/contains', 'GET', { params: { ids }, headers, signal });
+            async checkUsersSavedShows(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/shows/contains', 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Top Items
              */
-            async usersTopArtistsAndTracks(type: "artists" | "tracks", timeRange?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingObject & { items?: (ArtistObject | TrackObject)[] }>> {
-                return request<PagingObject & { items?: (ArtistObject | TrackObject)[] }>(`/me/top/${encodeURIComponent(type)}`, 'GET', { params: { time_range: timeRange, limit, offset }, headers, signal });
+            async usersTopArtistsAndTracks(type: "artists" | "tracks", timeRange?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingObject & { items?: (ArtistObject | TrackObject)[] }, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingObject & { items?: (ArtistObject | TrackObject)[] }, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/me/top/${encodeURIComponent(type)}`, 'GET', { params: { time_range: timeRange, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Saved Tracks
              */
-            async usersSavedTracks(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedTrackObject>> {
-                return request<PagingSavedTrackObject>('/me/tracks', 'GET', { params: { market, limit, offset }, headers, signal });
+            async usersSavedTracks(market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSavedTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSavedTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/tracks', 'GET', { params: { market, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Check User's Saved Tracks
              */
-            async checkUsersSavedTracks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>> {
-                return request<boolean[]>('/me/tracks/contains', 'GET', { params: { ids }, headers, signal });
+            async checkUsersSavedTracks(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/tracks/contains', 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Playlist
              */
-            async playlist(playlistId: string, market?: string, fields?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject>> {
-                return request<PlaylistObject>(`/playlists/${encodeURIComponent(playlistId)}`, 'GET', { params: { market, fields, additional_types: additionalTypes }, headers, signal });
+            async playlist(playlistId: string, market?: string, fields?: string, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}`, 'GET', { params: { market, fields, additional_types: additionalTypes }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Check if Users Follow Playlist
              */
-            async checkIfUserFollowsPlaylist(playlistId: string, ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[]>> {
-                return request<boolean[]>(`/playlists/${encodeURIComponent(playlistId)}/followers/contains`, 'GET', { params: { ids }, headers, signal });
+            async checkIfUserFollowsPlaylist(playlistId: string, ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<boolean[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/followers/contains`, 'GET', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Playlist Cover Image
              */
-            async playlistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ImageObject[]>> {
-                return request<ImageObject[]>(`/playlists/${encodeURIComponent(playlistId)}/images`, 'GET', { headers, signal });
+            async playlistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ImageObject[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<ImageObject[], OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/images`, 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Playlist Items
              */
-            async playlistsTracks(playlistId: string, market?: string, fields?: string, limit?: number, offset?: number, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistTrackObject>> {
-                return request<PagingPlaylistTrackObject>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'GET', { params: { market, fields, limit, offset, additional_types: additionalTypes }, headers, signal });
+            async playlistsTracks(playlistId: string, market?: string, fields?: string, limit?: number, offset?: number, additionalTypes?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingPlaylistTrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'GET', { params: { market, fields, limit, offset, additional_types: additionalTypes }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Recommendations
              */
-            async recommendations(seedArtists: string, seedGenres: string, seedTracks: string, limit?: number, market?: string, minAcousticness?: number, maxAcousticness?: number, targetAcousticness?: number, minDanceability?: number, maxDanceability?: number, targetDanceability?: number, minDurationMs?: number, maxDurationMs?: number, targetDurationMs?: number, minEnergy?: number, maxEnergy?: number, targetEnergy?: number, minInstrumentalness?: number, maxInstrumentalness?: number, targetInstrumentalness?: number, minKey?: number, maxKey?: number, targetKey?: number, minLiveness?: number, maxLiveness?: number, targetLiveness?: number, minLoudness?: number, maxLoudness?: number, targetLoudness?: number, minMode?: number, maxMode?: number, targetMode?: number, minPopularity?: number, maxPopularity?: number, targetPopularity?: number, minSpeechiness?: number, maxSpeechiness?: number, targetSpeechiness?: number, minTempo?: number, maxTempo?: number, targetTempo?: number, minTimeSignature?: number, maxTimeSignature?: number, targetTimeSignature?: number, minValence?: number, maxValence?: number, targetValence?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RecommendationsObject>> {
-                return request<RecommendationsObject>('/recommendations', 'GET', { params: { limit, market, seed_artists: seedArtists, seed_genres: seedGenres, seed_tracks: seedTracks, min_acousticness: minAcousticness, max_acousticness: maxAcousticness, target_acousticness: targetAcousticness, min_danceability: minDanceability, max_danceability: maxDanceability, target_danceability: targetDanceability, min_duration_ms: minDurationMs, max_duration_ms: maxDurationMs, target_duration_ms: targetDurationMs, min_energy: minEnergy, max_energy: maxEnergy, target_energy: targetEnergy, min_instrumentalness: minInstrumentalness, max_instrumentalness: maxInstrumentalness, target_instrumentalness: targetInstrumentalness, min_key: minKey, max_key: maxKey, target_key: targetKey, min_liveness: minLiveness, max_liveness: maxLiveness, target_liveness: targetLiveness, min_loudness: minLoudness, max_loudness: maxLoudness, target_loudness: targetLoudness, min_mode: minMode, max_mode: maxMode, target_mode: targetMode, min_popularity: minPopularity, max_popularity: maxPopularity, target_popularity: targetPopularity, min_speechiness: minSpeechiness, max_speechiness: maxSpeechiness, target_speechiness: targetSpeechiness, min_tempo: minTempo, max_tempo: maxTempo, target_tempo: targetTempo, min_time_signature: minTimeSignature, max_time_signature: maxTimeSignature, target_time_signature: targetTimeSignature, min_valence: minValence, max_valence: maxValence, target_valence: targetValence }, headers, signal });
+            async recommendations(seedArtists: string, seedGenres: string, seedTracks: string, limit?: number, market?: string, minAcousticness?: number, maxAcousticness?: number, targetAcousticness?: number, minDanceability?: number, maxDanceability?: number, targetDanceability?: number, minDurationMs?: number, maxDurationMs?: number, targetDurationMs?: number, minEnergy?: number, maxEnergy?: number, targetEnergy?: number, minInstrumentalness?: number, maxInstrumentalness?: number, targetInstrumentalness?: number, minKey?: number, maxKey?: number, targetKey?: number, minLiveness?: number, maxLiveness?: number, targetLiveness?: number, minLoudness?: number, maxLoudness?: number, targetLoudness?: number, minMode?: number, maxMode?: number, targetMode?: number, minPopularity?: number, maxPopularity?: number, targetPopularity?: number, minSpeechiness?: number, maxSpeechiness?: number, targetSpeechiness?: number, minTempo?: number, maxTempo?: number, targetTempo?: number, minTimeSignature?: number, maxTimeSignature?: number, targetTimeSignature?: number, minValence?: number, maxValence?: number, targetValence?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RecommendationsObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<RecommendationsObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/recommendations', 'GET', { params: { limit, market, seed_artists: seedArtists, seed_genres: seedGenres, seed_tracks: seedTracks, min_acousticness: minAcousticness, max_acousticness: maxAcousticness, target_acousticness: targetAcousticness, min_danceability: minDanceability, max_danceability: maxDanceability, target_danceability: targetDanceability, min_duration_ms: minDurationMs, max_duration_ms: maxDurationMs, target_duration_ms: targetDurationMs, min_energy: minEnergy, max_energy: maxEnergy, target_energy: targetEnergy, min_instrumentalness: minInstrumentalness, max_instrumentalness: maxInstrumentalness, target_instrumentalness: targetInstrumentalness, min_key: minKey, max_key: maxKey, target_key: targetKey, min_liveness: minLiveness, max_liveness: maxLiveness, target_liveness: targetLiveness, min_loudness: minLoudness, max_loudness: maxLoudness, target_loudness: targetLoudness, min_mode: minMode, max_mode: maxMode, target_mode: targetMode, min_popularity: minPopularity, max_popularity: maxPopularity, target_popularity: targetPopularity, min_speechiness: minSpeechiness, max_speechiness: maxSpeechiness, target_speechiness: targetSpeechiness, min_tempo: minTempo, max_tempo: maxTempo, target_tempo: targetTempo, min_time_signature: minTimeSignature, max_time_signature: maxTimeSignature, target_time_signature: targetTimeSignature, min_valence: minValence, max_valence: maxValence, target_valence: targetValence }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Available Genre Seeds
              */
-            async recommendationGenres(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetRecommendationGenresResponse>> {
-                return request<GetRecommendationGenresResponse>('/recommendations/available-genre-seeds', 'GET', { headers, signal });
+            async recommendationGenres(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetRecommendationGenresResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetRecommendationGenresResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/recommendations/available-genre-seeds', 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Search for Item
              */
-            async search(q: string, type: ("album" | "artist" | "playlist" | "track" | "show" | "episode" | "audiobook")[], market?: string, limit?: number, offset?: number, includeExternal?: "audio", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SearchResponse>> {
-                return request<SearchResponse>('/search', 'GET', { params: { q, type, market, limit, offset, include_external: includeExternal }, headers, signal });
+            async search(q: string, type: ("album" | "artist" | "playlist" | "track" | "show" | "episode" | "audiobook")[], market?: string, limit?: number, offset?: number, includeExternal?: "audio", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<SearchResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<SearchResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/search', 'GET', { params: { q, type, market, limit, offset, include_external: includeExternal }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Several Shows
              */
-            async multipleShows(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleShowsResponse>> {
-                return request<GetMultipleShowsResponse>('/shows', 'GET', { params: { market, ids }, headers, signal });
+            async multipleShows(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMultipleShowsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetMultipleShowsResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/shows', 'GET', { params: { market, ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Show
              */
-            async aShow(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ShowObject>> {
-                return request<ShowObject>(`/shows/${encodeURIComponent(id)}`, 'GET', { params: { market }, headers, signal });
+            async aShow(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ShowObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<ShowObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/shows/${encodeURIComponent(id)}`, 'GET', { params: { market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Show Episodes
              */
-            async aShowsEpisodes(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedEpisodeObject>> {
-                return request<PagingSimplifiedEpisodeObject>(`/shows/${encodeURIComponent(id)}/episodes`, 'GET', { params: { market, limit, offset }, headers, signal });
+            async aShowsEpisodes(id: string, market?: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingSimplifiedEpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingSimplifiedEpisodeObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/shows/${encodeURIComponent(id)}/episodes`, 'GET', { params: { market, limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Several Tracks
              */
-            async severalTracks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralTracksResponse>> {
-                return request<GetSeveralTracksResponse>('/tracks', 'GET', { params: { market, ids }, headers, signal });
+            async severalTracks(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetSeveralTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<GetSeveralTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/tracks', 'GET', { params: { market, ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get Track
              */
-            async track(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<TrackObject>> {
-                return request<TrackObject>(`/tracks/${encodeURIComponent(id)}`, 'GET', { params: { market }, headers, signal });
+            async track(id: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<TrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<TrackObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/tracks/${encodeURIComponent(id)}`, 'GET', { params: { market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Profile
              */
-            async usersProfile(userId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PublicUserObject>> {
-                return request<PublicUserObject>(`/users/${encodeURIComponent(userId)}`, 'GET', { headers, signal });
+            async usersProfile(userId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PublicUserObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PublicUserObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/users/${encodeURIComponent(userId)}`, 'GET', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Get User's Playlists
              */
-            async listUsersPlaylists(userId: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject>> {
-                return request<PagingPlaylistObject>(`/users/${encodeURIComponent(userId)}/playlists`, 'GET', { params: { limit, offset }, headers, signal });
+            async listUsersPlaylists(userId: string, limit?: number, offset?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PagingPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PagingPlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/users/${encodeURIComponent(userId)}/playlists`, 'GET', { params: { limit, offset }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
         },
         delete: {
             /**
              * Remove Users' Saved Albums
              */
-            async removeAlbumsUser(ids: string, body: RemoveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/albums', 'DELETE', { params: { ids }, body, headers, signal });
+            async removeAlbumsUser(ids: string, body: RemoveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/albums', 'DELETE', { params: { ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Remove User's Saved Audiobooks
              */
-            async removeAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/audiobooks', 'DELETE', { params: { ids }, headers, signal });
+            async removeAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/audiobooks', 'DELETE', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Remove User's Saved Episodes
              */
-            async removeEpisodesUser(ids: string, body: RemoveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/episodes', 'DELETE', { params: { ids }, body, headers, signal });
+            async removeEpisodesUser(ids: string, body: RemoveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/episodes', 'DELETE', { params: { ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Unfollow Artists or Users
              */
-            async unfollowArtistsUsers(type: "artist" | "user", ids: string, body: UnfollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/following', 'DELETE', { params: { type, ids }, body, headers, signal });
+            async unfollowArtistsUsers(type: "artist" | "user", ids: string, body: UnfollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/following', 'DELETE', { params: { type, ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Remove User's Saved Shows
              */
-            async removeShowsUser(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/shows', 'DELETE', { params: { ids, market }, headers, signal });
+            async removeShowsUser(ids: string, market?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/shows', 'DELETE', { params: { ids, market }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Remove User's Saved Tracks
              */
-            async removeTracksUser(ids: string, body: RemoveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/tracks', 'DELETE', { params: { ids }, body, headers, signal });
+            async removeTracksUser(ids: string, body: RemoveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/tracks', 'DELETE', { params: { ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Unfollow Playlist
              */
-            async unfollowPlaylist(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/playlists/${encodeURIComponent(playlistId)}/followers`, 'DELETE', { headers, signal });
+            async unfollowPlaylist(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/followers`, 'DELETE', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Remove Playlist Items
              */
-            async removeTracksPlaylist(playlistId: string, body: RemoveTracksPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RemoveTracksPlaylistResponse>> {
-                return request<RemoveTracksPlaylistResponse>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'DELETE', { body, headers, signal });
+            async removeTracksPlaylist(playlistId: string, body: RemoveTracksPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<RemoveTracksPlaylistResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<RemoveTracksPlaylistResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'DELETE', { body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
         },
         put: {
             /**
              * Save Albums for Current User
              */
-            async saveAlbumsUser(ids: string, body: SaveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/albums', 'PUT', { params: { ids }, body, headers, signal });
+            async saveAlbumsUser(ids: string, body: SaveAlbumsUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/albums', 'PUT', { params: { ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Save Audiobooks for Current User
              */
-            async saveAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/audiobooks', 'PUT', { params: { ids }, headers, signal });
+            async saveAudiobooksUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/audiobooks', 'PUT', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Save Episodes for Current User
              */
-            async saveEpisodesUser(ids: string, body: SaveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/episodes', 'PUT', { params: { ids }, body, headers, signal });
+            async saveEpisodesUser(ids: string, body: SaveEpisodesUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/episodes', 'PUT', { params: { ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Follow Artists or Users
              */
-            async followArtistsUsers(type: "artist" | "user", ids: string, body: FollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/following', 'PUT', { params: { type, ids }, body, headers, signal });
+            async followArtistsUsers(type: "artist" | "user", ids: string, body: FollowArtistsUsersRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/following', 'PUT', { params: { type, ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Transfer Playback
              */
-            async transferAUsersPlayback(body: TransferAusersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player', 'PUT', { body, headers, signal });
+            async transferAUsersPlayback(body: TransferAusersPlaybackRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player', 'PUT', { body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Pause Playback
              */
-            async pauseAUsersPlayback(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/pause', 'PUT', { params: { device_id: deviceId }, headers, signal });
+            async pauseAUsersPlayback(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/pause', 'PUT', { params: { device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Start/Resume Playback
              */
-            async startAUsersPlayback(body: StartAusersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/play', 'PUT', { params: { device_id: deviceId }, body, headers, signal });
+            async startAUsersPlayback(body: StartAusersPlaybackRequest, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/play', 'PUT', { params: { device_id: deviceId }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Set Repeat Mode
              */
-            async setRepeatModeOnUsersPlayback(state: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/repeat', 'PUT', { params: { state, device_id: deviceId }, headers, signal });
+            async setRepeatModeOnUsersPlayback(state: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/repeat', 'PUT', { params: { state, device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Seek To Position
              */
-            async seekToPositionInCurrentlyPlayingTrack(positionMs: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/seek', 'PUT', { params: { position_ms: positionMs, device_id: deviceId }, headers, signal });
+            async seekToPositionInCurrentlyPlayingTrack(positionMs: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/seek', 'PUT', { params: { position_ms: positionMs, device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Toggle Playback Shuffle
              */
-            async toggleShuffleForUsersPlayback(state: boolean, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/shuffle', 'PUT', { params: { state, device_id: deviceId }, headers, signal });
+            async toggleShuffleForUsersPlayback(state: boolean, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/shuffle', 'PUT', { params: { state, device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Set Playback Volume
              */
-            async setVolumeForUsersPlayback(volumePercent: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/volume', 'PUT', { params: { volume_percent: volumePercent, device_id: deviceId }, headers, signal });
+            async setVolumeForUsersPlayback(volumePercent: number, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/volume', 'PUT', { params: { volume_percent: volumePercent, device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Save Shows for Current User
              */
-            async saveShowsUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/shows', 'PUT', { params: { ids }, headers, signal });
+            async saveShowsUser(ids: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/shows', 'PUT', { params: { ids }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Save Tracks for Current User
              */
-            async saveTracksUser(ids: string, body: SaveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/tracks', 'PUT', { params: { ids }, body, headers, signal });
+            async saveTracksUser(ids: string, body: SaveTracksUserRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/tracks', 'PUT', { params: { ids }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Change Playlist Details
              */
-            async changePlaylistDetails(playlistId: string, body: ChangePlaylistDetailsRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/playlists/${encodeURIComponent(playlistId)}`, 'PUT', { body, headers, signal });
+            async changePlaylistDetails(playlistId: string, body: ChangePlaylistDetailsRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}`, 'PUT', { body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Follow Playlist
              */
-            async followPlaylist(playlistId: string, body: FollowPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/playlists/${encodeURIComponent(playlistId)}/followers`, 'PUT', { body, headers, signal });
+            async followPlaylist(playlistId: string, body: FollowPlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/followers`, 'PUT', { body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Add Custom Playlist Cover Image
              */
-            async uploadCustomPlaylistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/playlists/${encodeURIComponent(playlistId)}/images`, 'PUT', { headers, signal });
+            async uploadCustomPlaylistCover(playlistId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/images`, 'PUT', { errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Update Playlist Items
              */
-            async reorderOrReplacePlaylistsTracks(playlistId: string, body: ReorderOrReplacePlaylistsTracksRequest, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ReorderOrReplacePlaylistsTracksResponse>> {
-                return request<ReorderOrReplacePlaylistsTracksResponse>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'PUT', { params: { uris }, body, headers, signal });
+            async reorderOrReplacePlaylistsTracks(playlistId: string, body: ReorderOrReplacePlaylistsTracksRequest, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<ReorderOrReplacePlaylistsTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<ReorderOrReplacePlaylistsTracksResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'PUT', { params: { uris }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
         },
         post: {
             /**
              * Skip To Next
              */
-            async skipUsersPlaybackToNextTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/next', 'POST', { params: { device_id: deviceId }, headers, signal });
+            async skipUsersPlaybackToNextTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/next', 'POST', { params: { device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Skip To Previous
              */
-            async skipUsersPlaybackToPreviousTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/previous', 'POST', { params: { device_id: deviceId }, headers, signal });
+            async skipUsersPlaybackToPreviousTrack(deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/previous', 'POST', { params: { device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Add Item to Playback Queue
              */
-            async addToQueue(uri: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/me/player/queue', 'POST', { params: { uri, device_id: deviceId }, headers, signal });
+            async addToQueue(uri: string, deviceId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<void, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>('/me/player/queue', 'POST', { params: { uri, device_id: deviceId }, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Add Items to Playlist
              */
-            async addTracksToPlaylist(playlistId: string, body: AddTracksToPlaylistRequest, position?: number, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AddTracksToPlaylistResponse>> {
-                return request<AddTracksToPlaylistResponse>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'POST', { params: { position, uris }, body, headers, signal });
+            async addTracksToPlaylist(playlistId: string, body: AddTracksToPlaylistRequest, position?: number, uris?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<AddTracksToPlaylistResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<AddTracksToPlaylistResponse, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, 'POST', { params: { position, uris }, body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
             /**
              * Create Playlist
              */
-            async createPlaylist(userId: string, body: CreatePlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject>> {
-                return request<PlaylistObject>(`/users/${encodeURIComponent(userId)}/playlists`, 'POST', { body, headers, signal });
+            async createPlaylist(userId: string, body: CreatePlaylistRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>> {
+                return request<PlaylistObject, OperationError<{ 401: UnauthorizedError; 403: ForbiddenError; 429: TooManyRequestsError }>>(`/users/${encodeURIComponent(userId)}/playlists`, 'POST', { body, errorStatuses: ["401", "403", "429"], headers, signal });
             },
         },
     };

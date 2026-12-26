@@ -10,5 +10,5 @@
     "sourceMap": false,
     "types": []
   },
-  "include": ["../Snapshots/*.ts"]
+  "include": ["../Snapshots/*.ts", "types/*.ts"]
 }

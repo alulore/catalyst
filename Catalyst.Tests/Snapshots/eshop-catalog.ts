@@ -11,7 +11,7 @@ export interface ProblemDetail<T = Record<string, unknown>> {
     extensions?: T;
 }
 
-export type ApiResult<T> = { data: T; error: null } | { data: null; error: ProblemDetail };
+export type ApiResult<T, E extends ProblemDetail = ProblemDetail> = { data: T; error: null } | { data: null; error: E };
 
 export interface ClientOptions {
     baseUrl?: string;
@@ -24,6 +24,7 @@ export interface RequestOptions {
     params?: Record<string, string | number | boolean | (string | number | boolean)[] | undefined>;
     body?: unknown;
     responseType?: "blob";
+    errorStatuses?: string[];
     headers?: Record<string, string>;
     signal?: AbortSignal;
 }
@@ -81,6 +82,12 @@ export interface ProblemDetails {
     instance?: string | null;
 }
 
+/**
+ * An error of an operation that describes its error bodies per HTTP status.
+ * Check status, then body: body is undefined when the server answered with something the API does not describe.
+ */
+export type OperationError<TBodies extends object, TOther = undefined> = (ProblemDetail & { body?: TOther }) | { [S in keyof TBodies]: ProblemDetail & { status: S; body: TBodies[S] } }[keyof TBodies];
+
 export interface EShopCatalogHttpApiClient {
     get: Get;
     delete: Delete;
@@ -89,27 +96,27 @@ export interface EShopCatalogHttpApiClient {
 }
 
 export interface Get {
-    batchGetItems(ids: (string | number)[], apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem[]>>;
+    batchGetItems(ids: (string | number)[], apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem[], OperationError<{ 400: ProblemDetails }>>>;
 
-    item(id: number, apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem>>;
+    item(id: number, apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem, OperationError<{ 400: ProblemDetails }>>>;
 
     itemPicture(id: number, apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob>>;
 
     catalogFacets(apiVersion: "1.0", type?: (string | number)[], brand?: (string | number)[], headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogFacets>>;
 
-    listItemTypes(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogType[]>>;
+    listItemTypes(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogType[], OperationError<{ 400: ProblemDetails }>>>;
 
-    listItemBrands(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogBrand[]>>;
+    listItemBrands(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogBrand[], OperationError<{ 400: ProblemDetails }>>>;
 
-    listItems(apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>>;
+    listItems(apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>>;
 
-    itemsByName(name: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>>;
+    itemsByName(name: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>>;
 
-    relevantItems(text: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>>;
+    relevantItems(text: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>>;
 
-    itemsByTypeAndBrand(typeId: string | number, brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>>;
+    itemsByTypeAndBrand(typeId: string | number, brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>>;
 
-    itemsByBrand(brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>>;
+    itemsByBrand(brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>>;
 }
 
 export interface Delete {
@@ -117,11 +124,11 @@ export interface Delete {
 }
 
 export interface Post {
-    createItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    createItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ProblemDetails }>>>;
 }
 
 export interface Put {
-    updateItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    updateItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ProblemDetails; 404: ProblemDetails }>>>;
 }
 
 export function createClient(options: ClientOptions = {}): EShopCatalogHttpApiClient {
@@ -133,7 +140,7 @@ export function createClient(options: ClientOptions = {}): EShopCatalogHttpApiCl
     const headers = options.headers || {};
     const timeoutMs = options.timeoutMs;
 
-    async function request<T>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T>> {
+    async function request<T, E extends ProblemDetail = ProblemDetail>(path: string, method: string, init?: RequestOptions): Promise<ApiResult<T, E>> {
         let url = baseUrl.replace(/\/+$/, "") + path;
         if (init?.params) {
             const search = new URLSearchParams();
@@ -182,24 +189,27 @@ export function createClient(options: ClientOptions = {}): EShopCatalogHttpApiCl
 
         if (!response.ok) {
             const errorText = await response.text().catch(() => "");
-            let problemDetail: ProblemDetail = { status: response.status, title: response.statusText };
+            let problemDetail: ProblemDetail & { body?: unknown } = { status: response.status, title: response.statusText };
             try {
                 const parsed = JSON.parse(errorText);
                 if (parsed && typeof parsed === "object") {
-                    const { type, title, status, detail, instance, ...rest } = parsed;
+                    const { type, title, status: _, detail, instance, ...rest } = parsed;
                     problemDetail = {
                         type,
                         title: title || response.statusText,
-                        status: status || response.status,
+                        status: response.status,
                         detail: detail || errorText,
                         instance,
                         extensions: Object.keys(rest).length > 0 ? rest : undefined,
                     };
                 }
+                if (init?.errorStatuses?.some((s) => s === String(response.status) || s === `${Math.floor(response.status / 100)}XX` || s === "default")) {
+                    problemDetail.body = parsed;
+                }
             } catch {
                 problemDetail = { status: response.status, title: response.statusText, detail: errorText || `HTTP ${response.status}` };
             }
-            return { data: null, error: problemDetail };
+            return { data: null, error: problemDetail as E };
         }
 
         if (init?.responseType === "blob") {
@@ -228,14 +238,14 @@ export function createClient(options: ClientOptions = {}): EShopCatalogHttpApiCl
             /**
              * Batch get catalog items
              */
-            async batchGetItems(ids: (string | number)[], apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem[]>> {
-                return request<CatalogItem[]>('/api/catalog/items/by', 'GET', { params: { ids, "api-version": apiVersion }, headers, signal });
+            async batchGetItems(ids: (string | number)[], apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem[], OperationError<{ 400: ProblemDetails }>>> {
+                return request<CatalogItem[], OperationError<{ 400: ProblemDetails }>>('/api/catalog/items/by', 'GET', { params: { ids, "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * Get catalog item
              */
-            async item(id: number, apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem>> {
-                return request<CatalogItem>(`/api/catalog/items/${encodeURIComponent(id)}`, 'GET', { params: { "api-version": apiVersion }, headers, signal });
+            async item(id: number, apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogItem, OperationError<{ 400: ProblemDetails }>>> {
+                return request<CatalogItem, OperationError<{ 400: ProblemDetails }>>(`/api/catalog/items/${encodeURIComponent(id)}`, 'GET', { params: { "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * Get catalog item picture
@@ -252,44 +262,44 @@ export function createClient(options: ClientOptions = {}): EShopCatalogHttpApiCl
             /**
              * List catalog item types
              */
-            async listItemTypes(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogType[]>> {
-                return request<CatalogType[]>('/api/catalog/catalogtypes', 'GET', { params: { "api-version": apiVersion }, headers, signal });
+            async listItemTypes(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogType[], OperationError<{ 400: ProblemDetails }>>> {
+                return request<CatalogType[], OperationError<{ 400: ProblemDetails }>>('/api/catalog/catalogtypes', 'GET', { params: { "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * List catalog item brands
              */
-            async listItemBrands(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogBrand[]>> {
-                return request<CatalogBrand[]>('/api/catalog/catalogbrands', 'GET', { params: { "api-version": apiVersion }, headers, signal });
+            async listItemBrands(apiVersion: "1.0", headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<CatalogBrand[], OperationError<{ 400: ProblemDetails }>>> {
+                return request<CatalogBrand[], OperationError<{ 400: ProblemDetails }>>('/api/catalog/catalogbrands', 'GET', { params: { "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * List catalog items
              */
-            async listItems(apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>> {
-                return request<PaginatedItemsOfCatalogItem>('/api/catalog/items', 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, headers, signal });
+            async listItems(apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>> {
+                return request<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>('/api/catalog/items', 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * Get catalog items by name
              */
-            async itemsByName(name: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>> {
-                return request<PaginatedItemsOfCatalogItem>(`/api/catalog/items/by/${encodeURIComponent(name)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, headers, signal });
+            async itemsByName(name: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>> {
+                return request<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>(`/api/catalog/items/by/${encodeURIComponent(name)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * Search catalog for relevant items
              */
-            async relevantItems(text: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>> {
-                return request<PaginatedItemsOfCatalogItem>(`/api/catalog/items/withsemanticrelevance/${encodeURIComponent(text)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, headers, signal });
+            async relevantItems(text: string, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>> {
+                return request<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>(`/api/catalog/items/withsemanticrelevance/${encodeURIComponent(text)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * Get catalog items by type and brand
              */
-            async itemsByTypeAndBrand(typeId: string | number, brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>> {
-                return request<PaginatedItemsOfCatalogItem>(`/api/catalog/items/type/${encodeURIComponent(typeId)}/brand/${encodeURIComponent(brandId)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, headers, signal });
+            async itemsByTypeAndBrand(typeId: string | number, brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>> {
+                return request<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>(`/api/catalog/items/type/${encodeURIComponent(typeId)}/brand/${encodeURIComponent(brandId)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
             /**
              * List catalog items by brand
              */
-            async itemsByBrand(brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem>> {
-                return request<PaginatedItemsOfCatalogItem>(`/api/catalog/items/type/all/brand/${encodeURIComponent(brandId)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, headers, signal });
+            async itemsByBrand(brandId: string | number, apiVersion: "1.0", PageSize?: string | number, PageIndex?: string | number, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>> {
+                return request<PaginatedItemsOfCatalogItem, OperationError<{ 400: ProblemDetails }>>(`/api/catalog/items/type/all/brand/${encodeURIComponent(brandId)}`, 'GET', { params: { PageSize, PageIndex, "api-version": apiVersion }, errorStatuses: ["400"], headers, signal });
             },
         },
         delete: {
@@ -304,16 +314,16 @@ export function createClient(options: ClientOptions = {}): EShopCatalogHttpApiCl
             /**
              * Create a catalog item
              */
-            async createItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/catalog/items', 'POST', { params: { "api-version": apiVersion }, body, headers, signal });
+            async createItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ProblemDetails }>>> {
+                return request<void, OperationError<{ 400: ProblemDetails }>>('/api/catalog/items', 'POST', { params: { "api-version": apiVersion }, body, errorStatuses: ["400"], headers, signal });
             },
         },
         put: {
             /**
              * Create or replace a catalog item
              */
-            async updateItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/catalog/items', 'PUT', { params: { "api-version": apiVersion }, body, headers, signal });
+            async updateItem(apiVersion: "1.0", body: CatalogItem, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ProblemDetails; 404: ProblemDetails }>>> {
+                return request<void, OperationError<{ 400: ProblemDetails; 404: ProblemDetails }>>('/api/catalog/items', 'PUT', { params: { "api-version": apiVersion }, body, errorStatuses: ["400", "404"], headers, signal });
             },
         },
     };

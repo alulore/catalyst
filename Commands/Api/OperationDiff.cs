@@ -181,6 +181,66 @@ internal static partial class OperationDiff
                 )
             );
         }
+
+        CompareErrors(old, current, changes);
+    }
+
+    /// <summary>Code that reads the body of an error stops compiling when the body is gone or changed; a new one is only extra information.</summary>
+    private static void CompareErrors(
+        ApiOperation old,
+        ApiOperation current,
+        List<ApiChange> changes
+    )
+    {
+        Dictionary<string, string> before = old.Errors.ToDictionary(e => e.Status, e => e.Type);
+        Dictionary<string, string> after = current.Errors.ToDictionary(e => e.Status, e => e.Type);
+
+        foreach ((string status, string type) in before)
+        {
+            if (!after.TryGetValue(status, out string? newType))
+            {
+                changes.Add(
+                    OperationChange(
+                        ChangeSeverity.Breaking,
+                        ChangeKind.ErrorTypeRemoved,
+                        current,
+                        type,
+                        null,
+                        $"error {status} no longer describes a body",
+                        status
+                    )
+                );
+            }
+            else if (ApiDiff.Normalize(type) != ApiDiff.Normalize(newType))
+            {
+                changes.Add(
+                    OperationChange(
+                        ChangeSeverity.Breaking,
+                        ChangeKind.ErrorTypeChanged,
+                        current,
+                        type,
+                        newType,
+                        $"error {status} type changed from {type} to {newType}",
+                        status
+                    )
+                );
+            }
+        }
+
+        foreach ((string status, string type) in after.Where(e => !before.ContainsKey(e.Key)))
+        {
+            changes.Add(
+                OperationChange(
+                    ChangeSeverity.NonBreaking,
+                    ChangeKind.ErrorTypeAdded,
+                    current,
+                    null,
+                    type,
+                    $"error {status} now describes its body as {type}",
+                    status
+                )
+            );
+        }
     }
 
     private static string ParameterKey(ApiParameter parameter) =>

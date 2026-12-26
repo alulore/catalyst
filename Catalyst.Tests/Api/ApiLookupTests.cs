@@ -141,6 +141,10 @@ public class ApiLookupTests
                 "SimplifiedTrackObject",
                 "PagingSimplifiedTrackObject",
                 "AlbumObject",
+                "ErrorObject",
+                "UnauthorizedError",
+                "ForbiddenError",
+                "TooManyRequestsError",
             ]);
 
         closure
