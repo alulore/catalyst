@@ -73,7 +73,7 @@ export interface ApiResponse {
     message?: string;
 }
 
-export interface SwaggerPetstoreOpenApi3_0Client {
+export interface SwaggerPetstoreOpenApi30Client {
     put: Put;
     post: Post;
     get: Get;
@@ -126,7 +126,7 @@ export interface Delete {
     user(username: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
 }
 
-export function createClient(options: ClientOptions = {}): SwaggerPetstoreOpenApi3_0Client {
+export function createClient(options: ClientOptions = {}): SwaggerPetstoreOpenApi30Client {
     const baseUrl = options.baseUrl || '/api/v3';
     const credentials = options.credentials;
     const headers = options.headers || {};

@@ -170,17 +170,9 @@ internal static class TypeScriptNaming
         return sanitized;
     }
 
-    /// <summary>Separators are inserted at camelCase boundaries so the library's ToPascalCase treats each word independently (it otherwise lowercases the trailing text).</summary>
-    public static string ToPascalCase(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return "Unknown";
-        }
-
-        string separated = Regex.Replace(value, "(?<=[a-z0-9])(?=[A-Z])", " ");
-        return separated.ToPascalCase();
-    }
+    /// <summary>Every word starts with a capital and acronyms count as words: "getHTTPStatus" becomes "GetHttpStatus".</summary>
+    public static string ToPascalCase(string value) =>
+        string.IsNullOrWhiteSpace(value) ? "Unknown" : value.ToPascalCase();
 
     /// <summary>True when the text can be used unquoted as a property name or binding.</summary>
     public static bool IsValidIdentifier(string value)
