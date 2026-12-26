@@ -6,12 +6,30 @@ on:
     paths: [Catalyst.csproj]
   pull_request:
     paths: [Catalyst.csproj]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  keys:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolkit
+        run: curl -fsSL https://downloads.alulore.com/tools/install.sh | sh
+      - name: Read the catalog with the upload keys, without changing it
+        env:
+          TOOLKIT_R2_ACCOUNT_ID: ${{ secrets.TOOLKIT_R2_ACCOUNT_ID }}
+          TOOLKIT_R2_ACCESS_KEY_ID: ${{ secrets.TOOLKIT_R2_ACCESS_KEY_ID }}
+          TOOLKIT_R2_SECRET_ACCESS_KEY: ${{ secrets.TOOLKIT_R2_SECRET_ACCESS_KEY }}
+          TOOLKIT_R2_BUCKET: ${{ secrets.TOOLKIT_R2_BUCKET }}
+        run: toolkit sync --dry-run
+
   plan:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
