@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [Catalyst.csproj]
+  pull_request:
+    paths: [Catalyst.csproj]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.version.outputs.mode }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Release when a push changed the version to one without a tag
+        id: version
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          read_version() { sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' | head -n 1; }
+          git fetch --quiet --depth=1 origin "$BEFORE"
+          previous="$(git show "$BEFORE:Catalyst.csproj" | read_version)"
+          version="$(read_version < Catalyst.csproj)"
+          test -n "$version"
+          tag="$(git ls-remote --tags origin "refs/tags/v$version")"
+          mode=none
+          if [[ "$version" == "$previous" ]]; then
+            echo "Not a release: the version is still $version"
+          elif [[ -n "$tag" ]]; then
+            echo "Not a release: v$version is already tagged"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            echo "::warning title=This pull request is a release::Merging it publishes Catalyst $version to downloads.alulore.com."
+            mode=dry-run
+          else
+            echo "Releasing $version"
+            mode=release
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.mode != 'none'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    concurrency:
+      group: release-${{ github.event_name }}
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Install toolkit
+        shell: pwsh
+        run: |
+          irm https://downloads.alulore.com/tools/install.ps1 | iex
+          "$env:LOCALAPPDATA\Toolkit\bin" >> $env:GITHUB_PATH
+      - name: Try the release without publishing
+        if: needs.plan.outputs.mode == 'dry-run'
+        shell: bash
+        run: toolkit release "$VERSION" --dry-run
+      - name: Release
+        if: needs.plan.outputs.mode == 'release'
+        shell: bash
+        env:
+          TOOLKIT_R2_ACCOUNT_ID: ${{ secrets.TOOLKIT_R2_ACCOUNT_ID }}
+          TOOLKIT_R2_ACCESS_KEY_ID: ${{ secrets.TOOLKIT_R2_ACCESS_KEY_ID }}
+          TOOLKIT_R2_SECRET_ACCESS_KEY: ${{ secrets.TOOLKIT_R2_SECRET_ACCESS_KEY }}
+          TOOLKIT_R2_BUCKET: ${{ secrets.TOOLKIT_R2_BUCKET }}
+        run: toolkit release "$VERSION"
+
+  tag:
+    needs: [plan, release]
+    if: needs.plan.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the released commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA"
