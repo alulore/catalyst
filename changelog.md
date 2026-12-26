@@ -1,5 +1,14 @@
 # catalyst changelog
 
+## 0.9.0 — 2026-12-26
+### Typed API errors
+Your editor now knows the fields of the errors an API describes. Regenerating a client can rename methods and types.
++ A failed call has a typed error.body for the JSON errors the spec describes; checking error.status narrows it
++ catalyst api show lists the described errors, and catalyst api diff reports changes to them
+~ error.status is always the HTTP status, also when the response body has a status of its own
+~ Acronyms, single letters and dots now split into words in generated names: httpstatus is httpStatus, GetAuserResponse is GetAUserResponse
+~ Built with Auxil 0.6.1
+
 ## 0.8.0 — 2026-12-18
 ### Linux builds for CI
 Catalyst runs on Linux again, so CI can check generated clients on x64 and ARM64 runners.

@@ -23,7 +23,7 @@ Upgrade with `toolkit upgrade catalyst`. The install also registers the `catalys
 
 ## Breaking changes
 
-### After 0.8.0
+### 0.9.0
 
 Acronyms, single letters and dots in an operationId, schema property or API title now count as separate words in generated names:
 
@@ -38,7 +38,7 @@ Types named by the spec itself (`components/schemas`) and names of plain words k
 
 `error.status` is now always the HTTP status, also when the body has a `status` of its own (see [Errors](#errors)).
 
-### 0.8.0
+### 0.6.0
 
 Generated method names are now **always camelCase**, also when they come from an operationId:
 `ListItems` is `listItems`, `FindPetsByStatus` is `findPetsByStatus`, `UpdatePet` under `put` is `updatePet`.
