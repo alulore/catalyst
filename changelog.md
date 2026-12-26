@@ -1,5 +1,10 @@
 # catalyst changelog
 
+## 99.0.0 — 2026-12-26
+### Trial
+Trial of the release workflow.
++ nothing
+
 ## 0.10.0 — 2026-12-26
 ### Calls with named values
 Generated calls take one object with named values, so you pass only what you need. Existing calls need updating after you regenerate; the README shows how.
