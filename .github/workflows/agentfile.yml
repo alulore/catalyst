@@ -1,0 +1,28 @@
+name: Agentfile
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install the agentfile version this project uses
+        shell: bash
+        env:
+          TOOLKIT_HOME: ${{ runner.temp }}/toolkit
+        run: |
+          version="$(sed -n 's/^ *"version": "\(.*\)",$/\1/p' agentfile.json)"
+          curl -fsSL https://downloads.alulore.com/tools/install.sh | sh -s -- "agentfile@$version" --no-setup
+      - name: Audit
+        run: agentfile audit . --strict --base "origin/$GITHUB_BASE_REF" --annotate
+      - name: Say when a newer agentfile is out
+        shell: bash
+        run: toolkit upgrade agentfile --check | sed 's/^.* available$/::warning title=agentfile::&. Run agentfile upgrade, then agentfile sync ./'

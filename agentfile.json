@@ -1,7 +1,7 @@
 {
   "$schema": "./.agentfile/agentfile.schema.json",
   "kit": "agentfile",
-  "version": "0.35.1",
+  "version": "0.36.0",
   "skills": [
     "pull-request",
     "explicit-state",
@@ -9,9 +9,9 @@
     "fast-tests"
   ],
   "files": {
-    "AGENTS.md": "8228204b22ca137873dcab57ccd0d402e80045a2d0eddc3486cc7192abb7f80a",
+    "AGENTS.md": "3bea6f917eecc363c47b1468d3a5f3d327f6d68304aeaeb119c4b28d6bbdc337",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
-    ".agentfile/Agentfile.targets": "daa4bde24cdf8278a70224648ba618009295918bc6168004c7f905c6c3dbbbbf",
+    ".agentfile/Agentfile.targets": "9342599780a7b97a982d11d338daeb4fdccb39ce449fc10347735c4c69211d2e",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
     ".agentfile/agentfile.exe.globalconfig": "eb7ce572a0e62d0904109d2c85b76ebc692b6432332e7e510bf9f19b9367def8",
     ".agentfile/agentfile.globalconfig": "3d250506f365a0af0c9648552932d23ea5301573da2168c96ea240b221ffcecf",
@@ -21,11 +21,11 @@
     ".claude/skills/pull-request": "298f8316996183f7dce1b5776ab66700b31c27be96967010d5e90d20eabf3eb3",
     ".claude/skills/explicit-state": "4a8421de61832481ca65c62cddf9fe9eecfba2af4771151b93607d4a09e4abcb",
     ".claude/skills/workspace-hygiene": "2b155ca9192b2fcdeb35140c2dd92090f801c6fb6eb1c13b43c4b4f364dc3f8e",
-    ".claude/skills/fast-tests": "d5f54300a18c376a6d75048237df78dba135db6c3a77bfa28dbaa41114c01453",
+    ".claude/skills/fast-tests": "2f66d8bcdf090dbb9a747f7caac45538edc359ea8cab4779f6a338198bdc62d2",
     ".agents/skills/pull-request": "298f8316996183f7dce1b5776ab66700b31c27be96967010d5e90d20eabf3eb3",
     ".agents/skills/explicit-state": "4a8421de61832481ca65c62cddf9fe9eecfba2af4771151b93607d4a09e4abcb",
     ".agents/skills/workspace-hygiene": "2b155ca9192b2fcdeb35140c2dd92090f801c6fb6eb1c13b43c4b4f364dc3f8e",
-    ".agents/skills/fast-tests": "d5f54300a18c376a6d75048237df78dba135db6c3a77bfa28dbaa41114c01453"
+    ".agents/skills/fast-tests": "2f66d8bcdf090dbb9a747f7caac45538edc359ea8cab4779f6a338198bdc62d2"
   },
   "dotnetConfig": true
 }

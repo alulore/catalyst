@@ -25,8 +25,8 @@ one change. Keep the suite fast by design, not by checking less.
   versions.
 - Don't run the same full suite twice on an unchanged diff. One green run is
   the evidence: name it in your report.
-- Run a suite that takes minutes in the background, and do other work while
-  it runs.
+- Run a suite that takes minutes in the background from the main session, which
+  is woken when it ends. A subagent leaves it for the main session to run.
 
 ## Database tests: a template, cloned per test file
 

@@ -12,8 +12,8 @@
     <AgentfileMeziantouVersion>3.0.342</AgentfileMeziantouVersion>
     <AgentfileThreadingVersion>18.12.1</AgentfileThreadingVersion>
     <AgentfileCoverageVersion>18.12.0</AgentfileCoverageVersion>
-    <AgentfileAnalyzersVersion>0.35.1</AgentfileAnalyzersVersion>
-    <AgentfileAnalyzersHash>bRrwaAcIed4+YiwZb2eZMO0NQrddChRcVcyxsKDlHx8qVZhsxVCLhVnKBit7eufy8fdzqfGlndc7gmGNucKAVQ==</AgentfileAnalyzersHash>
+    <AgentfileAnalyzersVersion>0.36.0</AgentfileAnalyzersVersion>
+    <AgentfileAnalyzersHash>P6f2qu4H8wVrXP0Yxe3f86d0Kv6QmSdSE96wHWHqezL3oDPrBTq25PKrAohMlO7ZAdy2XgIzFy8CZTw9FDzX1Q==</AgentfileAnalyzersHash>
     <AgentfileAnalyzersPackageVersion>$(AgentfileAnalyzersVersion)</AgentfileAnalyzersPackageVersion>
     <AgentfileAnalyzersPackageVersion Condition="'$(AGENTFILE_NUGET_FEED)' != ''">$(AgentfileAnalyzersVersion)-dev</AgentfileAnalyzersPackageVersion>
     <AgentfileAnalyzersFeed>$(AGENTFILE_NUGET_FEED)</AgentfileAnalyzersFeed>
