@@ -669,7 +669,7 @@ Claude Desktop (`claude_desktop_config.json`) does not start servers in your rep
 
 ## Releases
 
-Releases are cut on Windows with `toolkit release` (see `toolkit.json`), which publishes every platform to `downloads.alulore.com`. Nothing is published to GitHub releases any more; 0.7.0 is the last version there.
+Merging a pull request that changes `<Version>` in `Catalyst.csproj` runs `toolkit release` (see `toolkit.json`) in the Release workflow, which publishes every platform to `downloads.alulore.com` and tags the commit. Nothing is published to GitHub releases any more; 0.7.0 is the last version there.
 
 The [Syncfully Workbench](https://github.com/Syncfully/syncfully-db-workbench) still downloads
 from `releases/latest/download` on GitHub, so it gets 0.7.0.

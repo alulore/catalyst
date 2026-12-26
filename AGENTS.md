@@ -52,6 +52,7 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 
 <!-- agentfile:overrides -->
 
+- Merging a pull request that changes the version in `Catalyst.csproj` publishes Catalyst and tags it. Ask before merging one, and leave the version alone in any other pull request.
 - While working, run one test class: `dotnet test --project Catalyst.Tests/Catalyst.Tests.csproj --filter-class "*.<Class>Tests"`. It fails when no class matches.
 - Keep the tests few and fast. One test covers one member: add a row or a check to it instead of a new test, and put rows in a table with `Cases.Each`, which reports every row that fails. Random checks use about 100 small cases each. A test that fails now and then is deleted or rewritten without the timing, not retried.
 <!-- /agentfile:overrides -->
