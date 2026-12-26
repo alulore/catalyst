@@ -120,47 +120,47 @@ export interface EdgeCasesClient {
 }
 
 export interface Post {
-    items(body: Item_Dto, notify?: boolean, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Item_Dto>>;
+    items(args: { body: Item_Dto; notify?: boolean; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Item_Dto>>;
 
-    postcodeLookup(body: PostcodeLookupRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Id>>;
+    postcodeLookup(args: { body: PostcodeLookupRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Id>>;
 
-    createUpload(body: CreateUploadRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    createUpload(args: { body: CreateUploadRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    createLogin(body: CreateLoginRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    createLogin(args: { body: CreateLoginRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    reserveItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>>;
+    reserveItem(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>>;
 
-    releaseItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 404: MissingError }>>>;
+    releaseItem(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void, OperationError<{ 404: MissingError }>>>;
 }
 
 export interface Get {
-    itemsId(id: string, apiVersion: string, pageSize?: number, queryRequest?: string, queryId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Item_Dto>>;
+    itemsId(args: { id: string; apiVersion: string; pageSize?: number; request?: string; queryId?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Item_Dto>>;
 
-    ordersOrderIdLinesLineNo(orderId: number, lineNo: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Wrapper>>;
+    ordersOrderIdLinesLineNo(args: { orderId: number; lineNo: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Wrapper>>;
 
-    search(kind: Quoted, tags?: string[], queryBody?: string, querySignal?: string, queryHeaders?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Tags>>;
+    search(args: { kind: Quoted; tags?: string[]; queryBody?: string; querySignal?: string; queryHeaders?: string; queryConstructor?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Tags>>;
 
-    ping(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string>>;
+    ping(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<string>>;
 
-    bag(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Bag>>;
+    bag(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<Bag>>;
 
-    defaultOnly(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base>>;
+    defaultOnly(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<Base>>;
 
-    successAndDefault(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base, OperationError<{}, Links_Self>>>;
+    successAndDefault(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<Base, OperationError<{}, Links_Self>>>;
 
-    avatar(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob>>;
+    avatar(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Blob>>;
 
-    internalHealth(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    internalHealth(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<void>>;
 }
 
 export interface Put {
-    itemsId(id: string, body: Derived, dryRun?: boolean, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    itemsId(args: { id: string; body: Derived; dryRun?: boolean; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    notes(body: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    notes(args: { body: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 }
 
 export interface Delete {
-    defaultEmpty(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    defaultEmpty(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<void>>;
 }
 
 export function createClient(options: ClientOptions = {}): EdgeCasesClient {
@@ -316,68 +316,68 @@ export function createClient(options: ClientOptions = {}): EdgeCasesClient {
             /**
              * Create an item
              */
-            async items(body: Item_Dto, notify?: boolean, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Item_Dto>> {
-                return request<Item_Dto>('/items', 'POST', { params: { notify }, body, headers, signal });
+            async items(args: { body: Item_Dto; notify?: boolean; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Item_Dto>> {
+                return request<Item_Dto>('/items', 'POST', { params: { notify: args.notify }, body: args.body, headers: args.headers, signal: args.signal });
             },
-            async postcodeLookup(body: PostcodeLookupRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Id>> {
-                return request<Id>('/postcodes', 'POST', { body, bodyType: "form", headers, signal });
+            async postcodeLookup(args: { body: PostcodeLookupRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Id>> {
+                return request<Id>('/postcodes', 'POST', { body: args.body, bodyType: "form", headers: args.headers, signal: args.signal });
             },
-            async createUpload(body: CreateUploadRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/uploads', 'POST', { body, bodyType: "form", headers, signal });
+            async createUpload(args: { body: CreateUploadRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/uploads', 'POST', { body: args.body, bodyType: "form", headers: args.headers, signal: args.signal });
             },
-            async createLogin(body: CreateLoginRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/forms/login', 'POST', { body, bodyType: "urlencoded", headers, signal });
+            async createLogin(args: { body: CreateLoginRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/forms/login', 'POST', { body: args.body, bodyType: "urlencoded", headers: args.headers, signal: args.signal });
             },
-            async reserveItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>> {
-                return request<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>(`/reservations/${encodeURIComponent(id)}`, 'POST', { errorStatuses: ["400", "404", "5XX"], headers, signal });
+            async reserveItem(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>> {
+                return request<void, OperationError<{ 400: ReserveItemError400; 404: MissingError }, Links_Self>>(`/reservations/${encodeURIComponent(args.id)}`, 'POST', { errorStatuses: ["400", "404", "5XX"], headers: args.headers, signal: args.signal });
             },
-            async releaseItem(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void, OperationError<{ 404: MissingError }>>> {
-                return request<void, OperationError<{ 404: MissingError }>>(`/releases/${encodeURIComponent(id)}`, 'POST', { errorStatuses: ["404"], headers, signal });
+            async releaseItem(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void, OperationError<{ 404: MissingError }>>> {
+                return request<void, OperationError<{ 404: MissingError }>>(`/releases/${encodeURIComponent(args.id)}`, 'POST', { errorStatuses: ["404"], headers: args.headers, signal: args.signal });
             },
         },
         get: {
             /**
              * Get an item. Mentions a *\/ comment terminator
              */
-            async itemsId(id: string, apiVersion: string, pageSize?: number, queryRequest?: string, queryId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Item_Dto>> {
-                return request<Item_Dto>(`/items/${encodeURIComponent(id)}`, 'GET', { params: { "page-size": pageSize, "api-version": apiVersion, request: queryRequest, id: queryId }, headers, signal });
+            async itemsId(args: { id: string; apiVersion: string; pageSize?: number; request?: string; queryId?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Item_Dto>> {
+                return request<Item_Dto>(`/items/${encodeURIComponent(args.id)}`, 'GET', { params: { "page-size": args.pageSize, "api-version": args.apiVersion, request: args.request, id: args.queryId }, headers: args.headers, signal: args.signal });
             },
-            async ordersOrderIdLinesLineNo(orderId: number, lineNo: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Wrapper>> {
-                return request<Wrapper>(`/orders/${encodeURIComponent(orderId)}/lines/${encodeURIComponent(lineNo)}`, 'GET', { headers, signal });
+            async ordersOrderIdLinesLineNo(args: { orderId: number; lineNo: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Wrapper>> {
+                return request<Wrapper>(`/orders/${encodeURIComponent(args.orderId)}/lines/${encodeURIComponent(args.lineNo)}`, 'GET', { headers: args.headers, signal: args.signal });
             },
-            async search(kind: Quoted, tags?: string[], queryBody?: string, querySignal?: string, queryHeaders?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Tags>> {
-                return request<Tags>('/search', 'GET', { params: { tags, body: queryBody, signal: querySignal, headers: queryHeaders, kind }, headers, signal });
+            async search(args: { kind: Quoted; tags?: string[]; queryBody?: string; querySignal?: string; queryHeaders?: string; queryConstructor?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Tags>> {
+                return request<Tags>('/search', 'GET', { params: { tags: args.tags, body: args.queryBody, signal: args.querySignal, headers: args.queryHeaders, kind: args.kind, constructor: args.queryConstructor }, headers: args.headers, signal: args.signal });
             },
-            async ping(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string>> {
-                return request<string>('/ping', 'GET', { headers, signal });
+            async ping(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<string>> {
+                return request<string>('/ping', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async bag(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Bag>> {
-                return request<Bag>('/bag', 'GET', { headers, signal });
+            async bag(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<Bag>> {
+                return request<Bag>('/bag', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async defaultOnly(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base>> {
-                return request<Base>('/default-only', 'GET', { headers, signal });
+            async defaultOnly(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<Base>> {
+                return request<Base>('/default-only', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async successAndDefault(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Base, OperationError<{}, Links_Self>>> {
-                return request<Base, OperationError<{}, Links_Self>>('/success-and-default', 'GET', { errorStatuses: ["default"], headers, signal });
+            async successAndDefault(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<Base, OperationError<{}, Links_Self>>> {
+                return request<Base, OperationError<{}, Links_Self>>('/success-and-default', 'GET', { errorStatuses: ["default"], headers: args.headers, signal: args.signal });
             },
-            async avatar(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Blob>> {
-                return request<Blob>(`/avatars/${encodeURIComponent(id)}`, 'GET', { responseType: "blob", headers, signal });
+            async avatar(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Blob>> {
+                return request<Blob>(`/avatars/${encodeURIComponent(args.id)}`, 'GET', { responseType: "blob", headers: args.headers, signal: args.signal });
             },
-            async internalHealth(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/internal/health', 'GET', { headers, signal });
+            async internalHealth(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<void>> {
+                return request<void>('/internal/health', 'GET', { headers: args.headers, signal: args.signal });
             },
         },
         put: {
-            async itemsId(id: string, body: Derived, dryRun?: boolean, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/items/${encodeURIComponent(id)}`, 'PUT', { params: { dryRun }, body, headers, signal });
+            async itemsId(args: { id: string; body: Derived; dryRun?: boolean; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/items/${encodeURIComponent(args.id)}`, 'PUT', { params: { dryRun: args.dryRun }, body: args.body, headers: args.headers, signal: args.signal });
             },
-            async notes(body: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/notes', 'PUT', { body, bodyType: "text", headers, signal });
+            async notes(args: { body: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/notes', 'PUT', { body: args.body, bodyType: "text", headers: args.headers, signal: args.signal });
             },
         },
         delete: {
-            async defaultEmpty(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/default-empty', 'DELETE', { headers, signal });
+            async defaultEmpty(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<void>> {
+                return request<void>('/default-empty', 'DELETE', { headers: args.headers, signal: args.signal });
             },
         },
     };

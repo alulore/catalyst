@@ -1,5 +1,14 @@
 # catalyst changelog
 
+## 0.10.0 — 2026-12-26
+### Calls with named values
+Generated calls take one object with named values, so you pass only what you need. Existing calls need updating after you regenerate; the README shows how.
++ client.get.pets({ limit: 20 }) replaces client.get.pets(undefined, undefined, 20); path values, query values, body, headers and signal all go by name
++ catalyst api diff reports PARAMETER_RENAMED when a value gets another name in the call
+~ Old calls that pass values are type errors, so the compiler lists what to update
+~ Reordering parameters in a spec no longer breaks callers, so api diff has no PARAMETER_MOVED any more
+~ Parameters named after a reserved word lose their underscore: _class is class
+
 ## 0.9.1 — 2026-12-26
 ### The agent skill on Linux
 Installing Catalyst with toolkit on Linux now gives your agents the catalyst skill, as it does on Windows.

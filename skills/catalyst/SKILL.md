@@ -20,6 +20,18 @@ The `catalyst` MCP server is registered for you. Prefer its tools over the CLI, 
 
 Pick the API with `client` or `source`. With neither, the only configured client is used; with several, one is required.
 
+## Calling the client
+
+Every generated call takes one object with its values by name: path and query parameters, `body`, and the optional `headers` and `signal`. Leave out what you don't need; a call without required values can be made with nothing.
+
+```ts
+const { data, error } = await client.put.item({ id, body: item, signal });
+await client.get.items({ pageSize: 20 });
+await client.get.ping();
+```
+
+Take the names from `show_operation`: they can differ from the spec (`page-size` is `pageSize`). Clients generated before Catalyst 0.10.0 (the file header names the version) take the values in a fixed order instead: path, required query, body, optional query, headers, signal. After regenerating such a client, type-check the project and name the values at each error.
+
 ## CLI fallback
 
 Without MCP, use the same commands with `--json`, which prints one JSON document on stdout (`schemaVersion`, `command`, `success`, `exitCode`, `error { code, message }`, plus the payload):

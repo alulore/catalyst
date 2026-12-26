@@ -13,16 +13,22 @@ namespace Catalyst.Common.Services;
 internal sealed partial class TypeScriptGenerator
 {
     /// <summary>
-    /// Binding names a generated method parameter must not take: the fixed parameters of the
-    /// method, the inner request function the body calls, and the helper used for path segments.
+    /// Names a path or query parameter must not take in the arguments object of a generated method: its fixed
+    /// members, and what every object inherits. Reading an inherited name that the caller left out would give a
+    /// function instead of undefined, and send it.
     /// </summary>
-    private static readonly string[] ReservedBindings =
+    private static readonly string[] ReservedArgumentNames =
     [
         "body",
         "headers",
         "signal",
-        "request",
-        "encodeURIComponent",
+        "constructor",
+        "hasOwnProperty",
+        "isPrototypeOf",
+        "propertyIsEnumerable",
+        "toLocaleString",
+        "toString",
+        "valueOf",
     ];
 
     private readonly OpenApiDocument _document;

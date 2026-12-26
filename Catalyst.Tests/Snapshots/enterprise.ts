@@ -131,45 +131,45 @@ export interface EnterpriseApiClient {
 }
 
 export interface Get {
-    health(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    health(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<void>>;
 
-    media(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMediaResponseItem[]>>;
+    media(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<GetMediaResponseItem[]>>;
 
-    mediaSignedUrl(uid: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMediaSignedUrlResponse>>;
+    mediaSignedUrl(args: { uid: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<GetMediaSignedUrlResponse>>;
 
-    auth(param: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    auth(args: { param: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    userPermissionsList(userId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    userPermissionsList(args: { userId: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    userPermissionsCheck(userId: string, permission: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    userPermissionsCheck(args: { userId: string; permission: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    appContext(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAppContextResponse>>;
+    appContext(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<GetAppContextResponse>>;
 
-    device(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetDeviceResponseItem[]>>;
+    device(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<GetDeviceResponseItem[]>>;
 }
 
 export interface Post {
-    mediaUpload(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostMediaUploadResponse>>;
+    mediaUpload(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<PostMediaUploadResponse>>;
 
-    register(body: PostRegisterRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    register(args: { body: PostRegisterRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    auth(param: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    auth(args: { param: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    userPermissionsSet(body: PostUserPermissionsSetRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    userPermissionsSet(args: { body: PostUserPermissionsSetRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    userPermissionsAdd(body: PostUserPermissionsAddRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    userPermissionsAdd(args: { body: PostUserPermissionsAddRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    userPermissionsRemove(body: PostUserPermissionsRemoveRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    userPermissionsRemove(args: { body: PostUserPermissionsRemoveRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    deviceRequestPair(body: PostDeviceRequestPairRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostDeviceRequestPairResponse>>;
+    deviceRequestPair(args: { body: PostDeviceRequestPairRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<PostDeviceRequestPairResponse>>;
 
-    devicePair(body: PostDevicePairRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostDevicePairResponse>>;
+    devicePair(args: { body: PostDevicePairRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<PostDevicePairResponse>>;
 }
 
 export interface Delete {
-    mediaId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<DeleteMediaIdResponse>>;
+    mediaId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<DeleteMediaIdResponse>>;
 
-    deviceId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<DeleteDeviceIdResponse>>;
+    deviceId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<DeleteDeviceIdResponse>>;
 }
 
 export function createClient(options: ClientOptions = {}): EnterpriseApiClient {
@@ -267,63 +267,63 @@ export function createClient(options: ClientOptions = {}): EnterpriseApiClient {
 
     return {
         get: {
-            async health(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/health', 'GET', { headers, signal });
+            async health(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<void>> {
+                return request<void>('/health', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async media(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMediaResponseItem[]>> {
-                return request<GetMediaResponseItem[]>('/api/media/', 'GET', { headers, signal });
+            async media(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<GetMediaResponseItem[]>> {
+                return request<GetMediaResponseItem[]>('/api/media/', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async mediaSignedUrl(uid: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetMediaSignedUrlResponse>> {
-                return request<GetMediaSignedUrlResponse>('/api/media/signed-url', 'GET', { params: { uid }, headers, signal });
+            async mediaSignedUrl(args: { uid: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<GetMediaSignedUrlResponse>> {
+                return request<GetMediaSignedUrlResponse>('/api/media/signed-url', 'GET', { params: { uid: args.uid }, headers: args.headers, signal: args.signal });
             },
-            async auth(param: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/api/auth/${encodeURIComponent(param)}`, 'GET', { headers, signal });
+            async auth(args: { param: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/api/auth/${encodeURIComponent(args.param)}`, 'GET', { headers: args.headers, signal: args.signal });
             },
-            async userPermissionsList(userId: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/user-permissions/list', 'GET', { params: { userId }, headers, signal });
+            async userPermissionsList(args: { userId: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/api/user-permissions/list', 'GET', { params: { userId: args.userId }, headers: args.headers, signal: args.signal });
             },
-            async userPermissionsCheck(userId: string, permission: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/user-permissions/check', 'GET', { params: { userId, permission }, headers, signal });
+            async userPermissionsCheck(args: { userId: string; permission: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/api/user-permissions/check', 'GET', { params: { userId: args.userId, permission: args.permission }, headers: args.headers, signal: args.signal });
             },
-            async appContext(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetAppContextResponse>> {
-                return request<GetAppContextResponse>('/api/app-context/', 'GET', { headers, signal });
+            async appContext(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<GetAppContextResponse>> {
+                return request<GetAppContextResponse>('/api/app-context/', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async device(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetDeviceResponseItem[]>> {
-                return request<GetDeviceResponseItem[]>('/api/device/', 'GET', { headers, signal });
+            async device(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<GetDeviceResponseItem[]>> {
+                return request<GetDeviceResponseItem[]>('/api/device/', 'GET', { headers: args.headers, signal: args.signal });
             },
         },
         post: {
-            async mediaUpload(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostMediaUploadResponse>> {
-                return request<PostMediaUploadResponse>('/api/media/upload', 'POST', { headers, signal });
+            async mediaUpload(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<PostMediaUploadResponse>> {
+                return request<PostMediaUploadResponse>('/api/media/upload', 'POST', { headers: args.headers, signal: args.signal });
             },
-            async register(body: PostRegisterRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/register', 'POST', { body, headers, signal });
+            async register(args: { body: PostRegisterRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/api/register', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
-            async auth(param: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/api/auth/${encodeURIComponent(param)}`, 'POST', { headers, signal });
+            async auth(args: { param: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/api/auth/${encodeURIComponent(args.param)}`, 'POST', { headers: args.headers, signal: args.signal });
             },
-            async userPermissionsSet(body: PostUserPermissionsSetRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/user-permissions/set', 'POST', { body, headers, signal });
+            async userPermissionsSet(args: { body: PostUserPermissionsSetRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/api/user-permissions/set', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
-            async userPermissionsAdd(body: PostUserPermissionsAddRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/user-permissions/add', 'POST', { body, headers, signal });
+            async userPermissionsAdd(args: { body: PostUserPermissionsAddRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/api/user-permissions/add', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
-            async userPermissionsRemove(body: PostUserPermissionsRemoveRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/api/user-permissions/remove', 'POST', { body, headers, signal });
+            async userPermissionsRemove(args: { body: PostUserPermissionsRemoveRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/api/user-permissions/remove', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
-            async deviceRequestPair(body: PostDeviceRequestPairRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostDeviceRequestPairResponse>> {
-                return request<PostDeviceRequestPairResponse>('/api/device/request-pair', 'POST', { body, headers, signal });
+            async deviceRequestPair(args: { body: PostDeviceRequestPairRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<PostDeviceRequestPairResponse>> {
+                return request<PostDeviceRequestPairResponse>('/api/device/request-pair', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
-            async devicePair(body: PostDevicePairRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostDevicePairResponse>> {
-                return request<PostDevicePairResponse>('/api/device/pair', 'POST', { body, headers, signal });
+            async devicePair(args: { body: PostDevicePairRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<PostDevicePairResponse>> {
+                return request<PostDevicePairResponse>('/api/device/pair', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
         },
         delete: {
-            async mediaId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<DeleteMediaIdResponse>> {
-                return request<DeleteMediaIdResponse>(`/api/media/${encodeURIComponent(id)}`, 'DELETE', { headers, signal });
+            async mediaId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<DeleteMediaIdResponse>> {
+                return request<DeleteMediaIdResponse>(`/api/media/${encodeURIComponent(args.id)}`, 'DELETE', { headers: args.headers, signal: args.signal });
             },
-            async deviceId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<DeleteDeviceIdResponse>> {
-                return request<DeleteDeviceIdResponse>(`/api/device/${encodeURIComponent(id)}`, 'DELETE', { headers, signal });
+            async deviceId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<DeleteDeviceIdResponse>> {
+                return request<DeleteDeviceIdResponse>(`/api/device/${encodeURIComponent(args.id)}`, 'DELETE', { headers: args.headers, signal: args.signal });
             },
         },
     };

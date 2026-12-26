@@ -180,13 +180,13 @@ internal sealed partial class TypeScriptGenerator
     )
     {
         List<IOpenApiParameter> merged = MergeParameters(pathItem, operation);
-        HashSet<string> usedBindings = ReservedBindings.ToHashSet();
+        HashSet<string> usedNames = ReservedArgumentNames.ToHashSet();
 
         List<ParameterInfo> pathParams = ExtractPathParameters(
             path,
             httpMethod,
             merged.Where(p => p.In == ParameterLocation.Path).ToList(),
-            usedBindings
+            usedNames
         );
 
         List<ParameterInfo> queryParams = [];
@@ -199,7 +199,7 @@ internal sealed partial class TypeScriptGenerator
                     param.Schema,
                     param.Required,
                     "query",
-                    usedBindings,
+                    usedNames,
                     param.Description
                 )
             );
@@ -239,7 +239,7 @@ internal sealed partial class TypeScriptGenerator
         string path,
         string httpMethod,
         List<IOpenApiParameter> declaredPath,
-        HashSet<string> usedBindings
+        HashSet<string> usedNames
     )
     {
         List<string> templateVariables = Regex
@@ -269,7 +269,7 @@ internal sealed partial class TypeScriptGenerator
                     declared?.Schema,
                     required: true,
                     "path",
-                    usedBindings,
+                    usedNames,
                     declared?.Description
                 )
             );
@@ -294,7 +294,7 @@ internal sealed partial class TypeScriptGenerator
     /// <summary>
     /// Only separator-delimited names are normalized ("user-id" becomes "userId"); names that are already camelCase stay
     /// untouched, so "userID" does not become "userId". A name that is taken (by another
-    /// parameter or by the method's own parameters) gets its location as a prefix, so "id" in the query becomes
+    /// parameter or by a member every arguments object has) gets its location as a prefix, so "id" in the query becomes
     /// "queryId". The wire name is untouched.
     /// </summary>
     private ParameterInfo CreateParameterInfo(
@@ -302,24 +302,26 @@ internal sealed partial class TypeScriptGenerator
         IOpenApiSchema? schema,
         bool required,
         string location,
-        HashSet<string> usedBindings,
+        HashSet<string> usedNames,
         string? description
     )
     {
         string camelName = rawName.Any(ch => ch is '-' or '_' or ' ')
             ? rawName.ToCamelCase()
             : rawName;
-        string candidate = TypeScriptNaming.SanitizeIdentifier(camelName, asParameter: true);
+        string candidate = TypeScriptNaming.IsValidIdentifier(camelName)
+            ? camelName
+            : TypeScriptNaming.SanitizeIdentifier(camelName, asParameter: true);
 
-        string binding = candidate;
-        if (!usedBindings.Add(binding))
+        string name = candidate;
+        if (!usedNames.Add(name))
         {
             string prefixed = location + TypeScriptNaming.ToPascalCase(candidate);
-            binding = prefixed;
+            name = prefixed;
             int counter = 2;
-            while (!usedBindings.Add(binding))
+            while (!usedNames.Add(name))
             {
-                binding = prefixed + counter++;
+                name = prefixed + counter++;
             }
         }
 
@@ -330,7 +332,7 @@ internal sealed partial class TypeScriptGenerator
         return new ParameterInfo
         {
             OriginalName = rawName,
-            Name = binding,
+            Name = name,
             Type = type,
             Required = required,
             Location = location,
@@ -692,7 +694,7 @@ internal sealed partial class TypeScriptGenerator
             ParameterInfo param = operation.PathParams.First(p =>
                 p.OriginalName == match.Groups[1].Value
             );
-            url.Append(CultureInfo.InvariantCulture, $"${{encodeURIComponent({param.Name})}}");
+            url.Append(CultureInfo.InvariantCulture, $"${{encodeURIComponent(args.{param.Name})}}");
 
             position = match.Index + match.Length;
         }
@@ -710,16 +712,14 @@ internal sealed partial class TypeScriptGenerator
         if (operation.QueryParams.Count > 0)
         {
             IEnumerable<string> names = operation.QueryParams.Select(p =>
-                p.OriginalName == p.Name
-                    ? p.Name
-                    : $"{TypeScriptNaming.QuoteKey(p.OriginalName)}: {p.Name}"
+                $"{TypeScriptNaming.QuoteKey(p.OriginalName)}: args.{p.Name}"
             );
             parts.Add("params: { " + string.Join(", ", names) + " }");
         }
 
         if (operation.RequestBodyType != null)
         {
-            parts.Add("body");
+            parts.Add("body: args.body");
 
             if (operation.RequestBodyEncoding is { } encoding and not "json")
             {
@@ -739,8 +739,8 @@ internal sealed partial class TypeScriptGenerator
             );
         }
 
-        parts.Add("headers");
-        parts.Add("signal");
+        parts.Add("headers: args.headers");
+        parts.Add("signal: args.signal");
 
         return ", { " + string.Join(", ", parts) + " }";
     }
@@ -792,7 +792,8 @@ internal sealed partial class TypeScriptGenerator
         public List<string> References { get; init; } = [];
     }
 
-    private sealed record SignatureParameter(string Name, string Type, bool Optional);
+    /// <summary>The type of the one object a generated method takes, and whether a call can leave the object out.</summary>
+    private sealed record ArgumentsType(string Type, bool Optional);
 
     /// <summary>The request body media type chosen for an operation and how the client encodes it.</summary>
     private sealed record BodySelection(IOpenApiSchema? Schema, string Encoding, string MediaType);

@@ -30,14 +30,14 @@ describe("base URL", () => {
 describe("path parameters", () => {
     it("substitutes and encodes a path-level parameter", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().get.itemsId("a b/c", "2024");
+            await createClient().get.itemsId({ id: "a b/c", apiVersion: "2024" });
             assert.equal(new URL(calls[0].url).pathname, "/api/v1/items/a%20b%2Fc");
         });
     });
 
     it("substitutes and encodes a parameter the spec never declared", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().get.ordersOrderIdLinesLineNo(7, "x/y z");
+            await createClient().get.ordersOrderIdLinesLineNo({ orderId: 7, lineNo: "x/y z" });
             assert.equal(calls[0].url, "https://api.example.com/api/v1/orders/7/lines/x%2Fy%20z");
         });
     });
@@ -46,14 +46,14 @@ describe("path parameters", () => {
 describe("query parameters", () => {
     it("uses the wire names of hyphenated parameters and drops undefined values", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().get.itemsId("1", "v2", 25);
+            await createClient().get.itemsId({ id: "1", apiVersion: "v2", pageSize: 25, request: undefined });
             assert.equal(new URL(calls[0].url).search, "?page-size=25&api-version=v2");
         });
     });
 
-    it("sends a parameter named like the inner request function or a path parameter under its wire name", async () => {
+    it("sends a parameter named like a path parameter under its wire name", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().get.itemsId("p", "v", undefined, "r", "q");
+            await createClient().get.itemsId({ id: "p", apiVersion: "v", request: "r", queryId: "q" });
             const url = new URL(calls[0].url);
             assert.equal(url.pathname, "/api/v1/items/p");
             assert.equal(url.searchParams.get("request"), "r");
@@ -62,9 +62,18 @@ describe("query parameters", () => {
         });
     });
 
+    it("sends a parameter named like something every object inherits only when it is given", async () => {
+        await withFetch(ok, async (calls) => {
+            await createClient().get.search({ kind: "plain" });
+            await createClient().get.search({ kind: "plain", queryConstructor: "ferrari" });
+            assert.equal(new URL(calls[0].url).search, "?kind=plain");
+            assert.equal(new URL(calls[1].url).search, "?kind=plain&constructor=ferrari");
+        });
+    });
+
     it("repeats array parameters", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().get.search("plain", ["a", "b"]);
+            await createClient().get.search({ kind: "plain", tags: ["a", "b"] });
             assert.equal(new URL(calls[0].url).search, "?tags=a&tags=b&kind=plain");
         });
     });
@@ -72,7 +81,7 @@ describe("query parameters", () => {
     it("keeps parameters named body, signal and headers apart from the real ones", async () => {
         await withFetch(ok, async (calls) => {
             const controller = new AbortController();
-            await createClient().get.search("plain", undefined, "B", "S", "H", { "x-extra": "1" }, controller.signal);
+            await createClient().get.search({ kind: "plain", queryBody: "B", querySignal: "S", queryHeaders: "H", headers: { "x-extra": "1" }, signal: controller.signal });
 
             const url = new URL(calls[0].url);
             assert.equal(url.searchParams.get("body"), "B");
@@ -86,7 +95,7 @@ describe("query parameters", () => {
 
     it("appends to the URL with ? and sends booleans as text", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().post.items({ "x-trace": "t" }, true);
+            await createClient().post.items({ body: { "x-trace": "t" }, notify: true });
             assert.equal(calls[0].url, "https://api.example.com/api/v1/items?notify=true");
         });
     });
@@ -95,7 +104,7 @@ describe("query parameters", () => {
 describe("request body", () => {
     it("sends objects as JSON with a content-type", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().post.items({ "x-trace": "t" });
+            await createClient().post.items({ body: { "x-trace": "t" } });
             const call = calls[0];
             assert.equal(call.init.method, "POST");
             assert.equal(call.init.body, JSON.stringify({ "x-trace": "t" }));
@@ -105,7 +114,7 @@ describe("request body", () => {
 
     it("respects a content-type the caller set in lower case", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient().post.items({ "x-trace": "t" }, undefined, { "content-type": "application/vnd.api+json" });
+            await createClient().post.items({ body: { "x-trace": "t" }, headers: { "content-type": "application/vnd.api+json" } });
             const call = calls[0];
             assert.deepEqual(headerNames(call).filter((name) => name === "content-type"), ["content-type"]);
             assert.equal(call.init.headers["content-type"], "application/vnd.api+json");
@@ -114,7 +123,7 @@ describe("request body", () => {
 
     it("merges client level and call level headers", async () => {
         await withFetch(ok, async (calls) => {
-            await createClient({ headers: { authorization: "Bearer t", "x-a": "client" } }).get.ping({ "x-a": "call" });
+            await createClient({ headers: { authorization: "Bearer t", "x-a": "client" } }).get.ping({ headers: { "x-a": "call" } });
             assert.equal(calls[0].init.headers.authorization, "Bearer t");
             assert.equal(calls[0].init.headers["x-a"], "call");
         });
@@ -147,7 +156,7 @@ describe("responses", () => {
 
     it("returns undefined data for 204", async () => {
         await withFetch(() => new Response(null, { status: 204 }), async () => {
-            const result = await createClient().put.itemsId("1", { id: "x" });
+            const result = await createClient().put.itemsId({ id: "1", body: { id: "x" } });
             assert.deepEqual(result, { data: undefined, error: null });
         });
     });
@@ -177,7 +186,7 @@ describe("described errors", () => {
     const reserve = async (response) => {
         let error;
         await withFetch(() => response, async () => {
-            error = (await createClient().post.reserveItem("1")).error;
+            error = (await createClient().post.reserveItem({ id: "1" })).error;
         });
         return error;
     };
@@ -230,7 +239,7 @@ describe("timeouts", () => {
     it("still honours the caller's own signal", async () => {
         await withFetch(hang, async () => {
             const controller = new AbortController();
-            const pending = createClient({ timeoutMs: 10_000 }).get.ping(undefined, controller.signal);
+            const pending = createClient({ timeoutMs: 10_000 }).get.ping({ signal: controller.signal });
             controller.abort(new Error("caller gave up"));
             await assert.rejects(pending, /caller gave up/);
         });
@@ -243,7 +252,7 @@ describe("multipart bodies", () => {
     it("builds FormData with files, repeated array entries and JSON objects, and leaves the content-type to fetch", async () => {
         await withFetch(pending, async (calls) => {
             const file = new Blob(["abc"], { type: "text/plain" });
-            await createClient().post.createUpload({ file, tags: ["a", "b"], meta: { id: "1" }, note: undefined });
+            await createClient().post.createUpload({ body: { file, tags: ["a", "b"], meta: { id: "1" }, note: undefined } });
 
             const form = calls[0].init.body;
             assert.ok(form instanceof FormData);
@@ -259,7 +268,7 @@ describe("multipart bodies", () => {
         await withFetch(pending, async (calls) => {
             const form = new FormData();
             form.append("file", new Blob(["x"]));
-            await createClient().post.createUpload(form);
+            await createClient().post.createUpload({ body: form });
 
             assert.equal(calls[0].init.body, form);
         });
@@ -271,7 +280,7 @@ describe("other body encodings", () => {
 
     it("sends a urlencoded body with its content-type", async () => {
         await withFetch(pending, async (calls) => {
-            await createClient().post.createLogin({ username: "a b", scopes: ["x", "y"], remember: true });
+            await createClient().post.createLogin({ body: { username: "a b", scopes: ["x", "y"], remember: true } });
 
             assert.equal(String(calls[0].init.body), "username=a+b&scopes=x&scopes=y&remember=true");
             assert.equal(calls[0].init.headers["Content-Type"], "application/x-www-form-urlencoded");
@@ -280,8 +289,8 @@ describe("other body encodings", () => {
 
     it("sends text as is with a text/plain content-type unless the caller chose one", async () => {
         await withFetch(pending, async (calls) => {
-            await createClient().put.notes("hello");
-            await createClient().put.notes("hello", { "content-type": "text/markdown" });
+            await createClient().put.notes({ body: "hello" });
+            await createClient().put.notes({ body: "hello", headers: { "content-type": "text/markdown" } });
 
             assert.equal(calls[0].init.body, "hello");
             assert.equal(calls[0].init.headers["Content-Type"], "text/plain");
@@ -294,7 +303,7 @@ describe("binary responses", () => {
     it("returns a Blob with the bytes of the response", async () => {
         const bytes = new Uint8Array([137, 80, 78, 71]);
         await withFetch(() => new Response(bytes, { headers: { "content-type": "image/png" } }), async () => {
-            const result = await createClient().get.avatar("me");
+            const result = await createClient().get.avatar({ id: "me" });
 
             assert.ok(result.data instanceof Blob);
             assert.deepEqual(new Uint8Array(await result.data.arrayBuffer()), bytes);

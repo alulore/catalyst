@@ -96,7 +96,7 @@ internal sealed class CatalystTools
 
     [McpServerTool(Name = "show_operation", ReadOnly = true, Idempotent = true)]
     [Description(
-        "Shows how to call one endpoint with the generated TypeScript client: the exact call signature, a parameter table "
+        "Shows how to call one endpoint with the generated TypeScript client: the exact call signature (one object with named values), a parameter table "
             + "(name in the call, name on the wire, location, required, type), the body and response types with media types, and the TypeScript "
             + "declarations of every type involved. Use this instead of reading the OpenAPI spec or the generated file. "
             + "`operation` is \"GET /items/{id}\" (any parameter names), an operationId, or a generated call such as get.itemsId or client.get.itemsId. "

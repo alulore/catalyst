@@ -51,33 +51,33 @@ export interface MinimalApiClient {
 }
 
 export interface Get {
-    widgets(limit?: number, _class?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Widget[]>>;
+    widgets(args?: { limit?: number; class?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Widget[]>>;
 
-    widgetsId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Widget>>;
+    widgetsId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Widget>>;
 
-    ping(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string>>;
+    ping(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<string>>;
 
-    search(q: string, userId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    search(args: { q: string; userId?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 
-    count(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<number>>;
+    count(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<number>>;
 
-    flag(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean>>;
+    flag(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<boolean>>;
 
-    items(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string[]>>;
+    items(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<string[]>>;
 
-    nested(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetNestedResponse>>;
+    nested(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<GetNestedResponse>>;
 }
 
 export interface Post {
-    widgets(body: Widget, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Widget>>;
+    widgets(args: { body: Widget; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Widget>>;
 
-    echo(body: PostEchoRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostEchoResponse>>;
+    echo(args: { body: PostEchoRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<PostEchoResponse>>;
 
-    void(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    void(args?: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never }): Promise<ApiResult<void>>;
 }
 
 export interface Delete {
-    widgetsId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>>;
+    widgetsId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>>;
 }
 
 export function createClient(options: ClientOptions = {}): MinimalApiClient {
@@ -181,45 +181,45 @@ export function createClient(options: ClientOptions = {}): MinimalApiClient {
             /**
              * List widgets
              */
-            async widgets(limit?: number, _class?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Widget[]>> {
-                return request<Widget[]>('/widgets', 'GET', { params: { limit, class: _class }, headers, signal });
+            async widgets(args: { limit?: number; class?: string; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<ApiResult<Widget[]>> {
+                return request<Widget[]>('/widgets', 'GET', { params: { limit: args.limit, class: args.class }, headers: args.headers, signal: args.signal });
             },
-            async widgetsId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Widget>> {
-                return request<Widget>(`/widgets/${encodeURIComponent(id)}`, 'GET', { headers, signal });
+            async widgetsId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Widget>> {
+                return request<Widget>(`/widgets/${encodeURIComponent(args.id)}`, 'GET', { headers: args.headers, signal: args.signal });
             },
-            async ping(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string>> {
-                return request<string>('/ping', 'GET', { headers, signal });
+            async ping(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<string>> {
+                return request<string>('/ping', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async search(q: string, userId?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/search', 'GET', { params: { q, "user-id": userId }, headers, signal });
+            async search(args: { q: string; userId?: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>('/search', 'GET', { params: { q: args.q, "user-id": args.userId }, headers: args.headers, signal: args.signal });
             },
-            async count(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<number>> {
-                return request<number>('/count', 'GET', { headers, signal });
+            async count(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<number>> {
+                return request<number>('/count', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async flag(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<boolean>> {
-                return request<boolean>('/flag', 'GET', { headers, signal });
+            async flag(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<boolean>> {
+                return request<boolean>('/flag', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async items(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<string[]>> {
-                return request<string[]>('/items', 'GET', { headers, signal });
+            async items(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<string[]>> {
+                return request<string[]>('/items', 'GET', { headers: args.headers, signal: args.signal });
             },
-            async nested(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<GetNestedResponse>> {
-                return request<GetNestedResponse>('/nested', 'GET', { headers, signal });
+            async nested(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<GetNestedResponse>> {
+                return request<GetNestedResponse>('/nested', 'GET', { headers: args.headers, signal: args.signal });
             },
         },
         post: {
-            async widgets(body: Widget, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<Widget>> {
-                return request<Widget>('/widgets', 'POST', { body, headers, signal });
+            async widgets(args: { body: Widget; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<Widget>> {
+                return request<Widget>('/widgets', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
-            async echo(body: PostEchoRequest, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<PostEchoResponse>> {
-                return request<PostEchoResponse>('/echo', 'POST', { body, headers, signal });
+            async echo(args: { body: PostEchoRequest; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<PostEchoResponse>> {
+                return request<PostEchoResponse>('/echo', 'POST', { body: args.body, headers: args.headers, signal: args.signal });
             },
-            async void(headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>('/void', 'POST', { headers, signal });
+            async void(args: { headers?: Record<string, string>; signal?: AbortSignal; [position: number]: never } = {}): Promise<ApiResult<void>> {
+                return request<void>('/void', 'POST', { headers: args.headers, signal: args.signal });
             },
         },
         delete: {
-            async widgetsId(id: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<ApiResult<void>> {
-                return request<void>(`/widgets/${encodeURIComponent(id)}`, 'DELETE', { headers, signal });
+            async widgetsId(args: { id: string; headers?: Record<string, string>; signal?: AbortSignal }): Promise<ApiResult<void>> {
+                return request<void>(`/widgets/${encodeURIComponent(args.id)}`, 'DELETE', { headers: args.headers, signal: args.signal });
             },
         },
     };

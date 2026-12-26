@@ -13,7 +13,7 @@ internal static class ChangeKind
     public const string ParameterBecameRequired = "PARAMETER_BECAME_REQUIRED";
     public const string ParameterBecameOptional = "PARAMETER_BECAME_OPTIONAL";
     public const string ParameterTypeChanged = "PARAMETER_TYPE_CHANGED";
-    public const string ParameterMoved = "PARAMETER_MOVED";
+    public const string ParameterRenamed = "PARAMETER_RENAMED";
     public const string BodyAdded = "BODY_ADDED";
     public const string BodyRemoved = "BODY_REMOVED";
     public const string BodyTypeChanged = "BODY_TYPE_CHANGED";

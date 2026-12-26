@@ -77,6 +77,9 @@ public class ApiDiffTests
     private static string Query(string name, bool required = false, string type = "string") =>
         $$"""{ "name": "{{name}}", "in": "query", "required": {{(required ? "true" : "false")}}, "schema": { "type": "{{type}}" } }""";
 
+    private const string PathId =
+        """{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }""";
+
     private static string Error(string status, string type) =>
         $$""", "{{status}}": { "description": "no", "content": { "application/json": { "schema": { "type": "{{type}}" } } } }""";
 
@@ -110,6 +113,17 @@ public class ApiDiffTests
                     AddOperation(r, path: "/u");
                 },
                 "non-breaking:OPERATION_MOVED"
+            ),
+            new(
+                "operation moved, calls still compile",
+                r => AddOperation(r, $"[{Query("a")}]"),
+                r =>
+                {
+                    Paths(r).Remove("/t");
+                    AddOperation(r, $"[{Query("b")}, {Query("a")}]", path: "/u");
+                },
+                "non-breaking:OPERATION_MOVED",
+                "non-breaking:PARAMETER_ADDED_OPTIONAL"
             ),
             new(
                 "generated call changed",
@@ -156,9 +170,19 @@ public class ApiDiffTests
             new(
                 "parameters swapped",
                 r => AddOperation(r, $"[{Query("a")}, {Query("b")}]"),
-                r => Op(r)["parameters"] = new JsonArray(Json(Query("b")), Json(Query("a"))),
-                "breaking:PARAMETER_MOVED",
-                "breaking:PARAMETER_MOVED"
+                r => Op(r)["parameters"] = new JsonArray(Json(Query("b")), Json(Query("a")))
+            ),
+            new(
+                "parameter renamed because a path parameter takes its name",
+                r => AddOperation(r, $"[{Query("id")}]", path: "/t"),
+                r =>
+                {
+                    Paths(r).Remove("/t");
+                    AddOperation(r, $"[{Query("id")}, {PathId}]", path: "/t/{id}");
+                },
+                "breaking:OPERATION_MOVED",
+                "breaking:PARAMETER_ADDED_REQUIRED",
+                "breaking:PARAMETER_RENAMED"
             ),
             new(
                 "body added",

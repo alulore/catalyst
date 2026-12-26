@@ -2,7 +2,7 @@ import { createClient } from "../../Snapshots/edge-cases";
 import type { ApiResult, Base, Links_Self, ProblemDetail } from "../../Snapshots/edge-cases";
 
 export async function describedErrors(): Promise<unknown> {
-    const { error } = await createClient().post.reserveItem("1");
+    const { error } = await createClient().post.reserveItem({ id: "1" });
 
     if (error?.status === 400 && error.body && "fields" in error.body) {
         const fields: Record<string, string[]> = error.body.fields;
@@ -15,7 +15,7 @@ export async function describedErrors(): Promise<unknown> {
 }
 
 export async function exactStatusesOnly(): Promise<string | undefined> {
-    const { error } = await createClient().post.releaseItem("1");
+    const { error } = await createClient().post.releaseItem({ id: "1" });
     // @ts-expect-error there is no such field
     error?.body?.missingID;
     if (error?.status === 404) {
@@ -41,10 +41,10 @@ function unwrap<T>(result: ApiResult<T>): T {
 
 export async function codeWrittenBeforeErrorsWereDescribed(): Promise<Base> {
     const client = createClient();
-    const annotated: ApiResult<void> = await client.post.reserveItem("1");
+    const annotated: ApiResult<void> = await client.post.reserveItem({ id: "1" });
     const fake: typeof client.post.reserveItem = async () => ({ data: null, error: { status: 500, title: "Fake" } });
     const passedBack: Awaited<ReturnType<typeof client.post.reserveItem>> = annotated;
-    if (passedBack.error?.status === 520 || (await fake("1")).error?.title) {
+    if (passedBack.error?.status === 520 || (await fake({ id: "1" })).error?.title) {
         unwrap(annotated);
     }
     return unwrap(await client.get.successAndDefault());
