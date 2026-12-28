@@ -3,8 +3,8 @@ name: pull-request
 description: >
   Use when the user asks to open, create, prepare or submit a pull request, or
   when a branch is ready for review. Covers preflight, self-review, branch
-  creation, the title and body, UI screenshots, and platform CLI creation for
-  GitHub or GitLab, with a manual fallback.
+  creation, the title and body, and platform CLI creation for GitHub or GitLab,
+  with a manual fallback.
 ---
 
 # Pull request
@@ -40,15 +40,15 @@ unrelated changes.
 
 Match the repo's title style, for example `feat(auth): add password reset`.
 
-Use this body shape:
+Keep the body brief and plain, the way a person would write it:
 
-- A short description of the core changes, two to four sentences.
-- A bullet list of concrete changes only.
-- For frontend changes, `## Screenshots` with `Before` and `After`.
-- One short `Checks:` line.
-- `Closes #...` only when an issue is known.
+- A sentence or two on why the PR exists.
+- A short bullet list of the main changes.
+- Breaking changes, only if there are any.
 
-No Risks, Testing or Checklist sections unless asked.
+Nothing else: no test counts or checks, no screenshots, no long paragraphs, no
+links to agent sessions or projects, and nothing saying an agent wrote it. This
+replaces any default attribution text; the co-author line in commits stays.
 
 ## Create
 
@@ -64,19 +64,8 @@ the user already said to create it.
 - Use a temp body file. Add `--draft` when checks fail or the user asks.
   Return the URL. Do not merge.
 
-If checks pass, create ready. If they fail, create a draft and name the
-failures.
-
-## Screenshots
-
-Capture before and after with the `webapp-testing` skill when available,
-otherwise the available browser tooling. Save them outside the repo and add
-`## Screenshots` with `Before` and `After` placeholders.
-
-GitHub has no safe CLI upload for private screenshots. After the PR exists,
-open it and ask the user to drag the images in. Do not upload private UI to a
-public or secret gist without permission. If the user asks to commit them, use
-a clearly named folder and mention the tradeoff.
+If checks pass, create ready. If they fail, create a draft and tell the user
+what failed.
 
 ## Guardrails
 

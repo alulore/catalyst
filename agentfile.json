@@ -1,7 +1,7 @@
 {
   "$schema": "./.agentfile/agentfile.schema.json",
   "kit": "agentfile",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "skills": [
     "pull-request",
     "explicit-state",
@@ -9,20 +9,20 @@
     "fast-tests"
   ],
   "files": {
-    "AGENTS.md": "3bea6f917eecc363c47b1468d3a5f3d327f6d68304aeaeb119c4b28d6bbdc337",
+    "AGENTS.md": "172582160e6d71dcb95105726fb1dd1539d468be34d889de8db46e66d5edc2e9",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
-    ".agentfile/Agentfile.targets": "9342599780a7b97a982d11d338daeb4fdccb39ce449fc10347735c4c69211d2e",
+    ".agentfile/Agentfile.targets": "c847a21f0a1e962b82a0823a703ca6e044d598114c8f9bc453a2c0f4b8d4877b",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
     ".agentfile/agentfile.exe.globalconfig": "eb7ce572a0e62d0904109d2c85b76ebc692b6432332e7e510bf9f19b9367def8",
     ".agentfile/agentfile.globalconfig": "3d250506f365a0af0c9648552932d23ea5301573da2168c96ea240b221ffcecf",
     ".agentfile/agentfile.library.globalconfig": "63905325977712d0683173142af584b03c99c34648b05c93e32da5575e8e4ac1",
     ".agentfile/agentfile.test.globalconfig": "fe2f7e7477fbf656c0e9185c7a1a3e288b7a2e673b3fef90ab28f2a2eea3a7a3",
     ".agentfile/agentfile.schema.json": "4d6036ce2704af1c84117dd9aa8fbe221d88956550f887b9b830af3b0e0559cb",
-    ".claude/skills/pull-request": "298f8316996183f7dce1b5776ab66700b31c27be96967010d5e90d20eabf3eb3",
+    ".claude/skills/pull-request": "6ee8e9a65d2f250cd0309a483e28fd93371496abee489c058fad400747c0773c",
     ".claude/skills/explicit-state": "4a8421de61832481ca65c62cddf9fe9eecfba2af4771151b93607d4a09e4abcb",
     ".claude/skills/workspace-hygiene": "2b155ca9192b2fcdeb35140c2dd92090f801c6fb6eb1c13b43c4b4f364dc3f8e",
     ".claude/skills/fast-tests": "2f66d8bcdf090dbb9a747f7caac45538edc359ea8cab4779f6a338198bdc62d2",
-    ".agents/skills/pull-request": "298f8316996183f7dce1b5776ab66700b31c27be96967010d5e90d20eabf3eb3",
+    ".agents/skills/pull-request": "6ee8e9a65d2f250cd0309a483e28fd93371496abee489c058fad400747c0773c",
     ".agents/skills/explicit-state": "4a8421de61832481ca65c62cddf9fe9eecfba2af4771151b93607d4a09e4abcb",
     ".agents/skills/workspace-hygiene": "2b155ca9192b2fcdeb35140c2dd92090f801c6fb6eb1c13b43c4b4f364dc3f8e",
     ".agents/skills/fast-tests": "2f66d8bcdf090dbb9a747f7caac45538edc359ea8cab4779f6a338198bdc62d2"
