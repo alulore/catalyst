@@ -3,6 +3,13 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'assets/**'
+      - 'skills/**'
+      - '.claude/**'
+      - '.agents/**'
+      - 'agentfile.json'
   pull_request:
 
 concurrency:
@@ -14,13 +21,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: See whether the pull request changes anything the build or tests read
+        id: changes
+        shell: bash
+        run: |
+          code=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . ':(exclude,glob)**/*.md' ':(exclude,glob)assets/**' ':(exclude,glob)skills/**' ':(exclude,glob).claude/**' ':(exclude,glob).agents/**' ':(exclude,glob)agentfile.json'; then
+            echo "Only documents, logos or agent files changed, so there is nothing to build or test."
+            code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET
+        if: steps.changes.outputs.code == 'true'
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '11.0.x'
 
       - name: Cache NuGet packages
+        if: steps.changes.outputs.code == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
@@ -28,19 +50,24 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Setup Node
+        if: steps.changes.outputs.code == 'true'
         uses: actions/setup-node@v5
         with:
           node-version: '22'
 
       - name: Install the TypeScript compiler for the generated-client tests
+        if: steps.changes.outputs.code == 'true'
         working-directory: Catalyst.Tests/TypeScript
         run: npm ci --no-audit --no-fund
 
       - name: Restore
+        if: steps.changes.outputs.code == 'true'
         run: dotnet restore
 
       - name: Build
+        if: steps.changes.outputs.code == 'true'
         run: dotnet build --no-restore --configuration Release
 
       - name: Test
+        if: steps.changes.outputs.code == 'true'
         run: dotnet test --no-build --configuration Release --verbosity normal
