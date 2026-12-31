@@ -3,14 +3,15 @@ name: Release build
 on:
   push:
     branches: [main]
-  pull_request:
-    paths-ignore:
+    paths-ignore: &unchecked
       - '**/*.md'
       - 'assets/**'
       - 'skills/**'
       - '.claude/**'
       - '.agents/**'
       - 'agentfile.json'
+  pull_request:
+    paths-ignore: *unchecked
 
 concurrency:
   group: release-build-${{ github.ref }}
